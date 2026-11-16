@@ -126,3 +126,50 @@ def test_recording_session_loads_scans_and_completes() -> None:
     assert document.markers[0].content[0].value == "8"
     assert completed.status == "completed"
     assert backend.closed is True
+
+
+def test_recording_preview_updates_only_confirmed_sequence():
+    from test_recognition_preview import page_result
+
+    class Preview:
+        def recognize(self, camera):
+            assert backend.update_version is None
+            assert not camera.captured
+            return page_result()
+
+    backend = FakeBackend()
+    camera = FakeCamera()
+    recording = RecordingSession(FakeClassifier(), backend, camera, Preview())
+    recording.start()
+    try:
+        result = recording.scan(MARKER_ID)
+        assert result.prediction.sequence == "8"
+        assert backend.update_version == 3
+        assert recording.document.markers[0].content[0].value == "8"
+        assert not camera.captured
+    finally:
+        recording.close()
+
+
+def test_cancelled_preview_does_not_update_marker():
+    import pytest
+
+    from ai_scanner_client.camera.preview import CaptureCancelledError
+
+    class Preview:
+        def recognize(self, camera):
+            raise CaptureCancelledError("cancelled")
+
+    backend = FakeBackend()
+    camera = FakeCamera()
+    recording = RecordingSession(FakeClassifier(), backend, camera, Preview())
+    recording.start()
+    try:
+        with pytest.raises(CaptureCancelledError):
+            recording.scan(MARKER_ID)
+        assert backend.update_version is None
+        assert recording.document.version == 3
+        assert recording.document.markers[0].content == []
+        assert camera.opened
+    finally:
+        recording.close()

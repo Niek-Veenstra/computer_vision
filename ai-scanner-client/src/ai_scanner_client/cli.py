@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Annotated
 from uuid import UUID
 
 import typer
@@ -11,6 +12,7 @@ from ai_scanner_client.camera.preview import GuidedCameraPreview
 from ai_scanner_client.config import ClientSettings
 from ai_scanner_client.inference.classifier import SymbolClassifier
 from ai_scanner_client.inference.pipeline import SymbolRecognitionPipeline
+from ai_scanner_client.model_management.bundle import DetectorFormat, DetectorManifest
 from ai_scanner_client.model_management.factory import ClassifierFactory
 from ai_scanner_client.model_management.manager import ModelManager
 from ai_scanner_client.model_management.registry import ModelRegistry
@@ -80,6 +82,31 @@ def select_model(model_id: str) -> None:
     _print_model(manager.select(model_id))
 
 
+@models_cli.command("configure-detector")
+def configure_detector(
+    model_id: str,
+    weights: Path,
+    architecture: str = typer.Option(...),
+    run_id: str = typer.Option(...),
+    task: str = typer.Option("detect"),
+    confidence: float = typer.Option(0.25, min=0.01, max=1.0),
+    image_size: int = typer.Option(960, min=128, max=4096),
+) -> None:
+    """Configure YOLO for a classifier bundle without changing the selected model."""
+    manager = _model_manager(_settings())
+    manager.refresh()
+    configuration = DetectorManifest(
+        format=DetectorFormat.ULTRALYTICS,
+        architecture=architecture,
+        run_id=run_id,
+        model_file=weights.name,
+        task=task,  # type: ignore[arg-type]
+        confidence_threshold=confidence,
+        image_size=image_size,
+    )
+    _print_model(manager.configure_detector(model_id, weights, configuration))
+
+
 @models_cli.command("current")
 def current_model() -> None:
     """Show the persisted model selection."""
@@ -95,9 +122,27 @@ def current_model() -> None:
 @cli.command()
 def tui() -> None:
     """Open the interactive terminal user interface."""
-    from ai_scanner_client.tui.app import AiScannerTui
+    from ai_scanner_client.interfaces.textual.app import AiScannerTui
 
     AiScannerTui(_settings()).run()
+
+
+@cli.command()
+def desktop() -> None:
+    """Open the optional PySide6 desktop interface."""
+    try:
+        from ai_scanner_client.interfaces.pyside6.app import run
+    except ModuleNotFoundError as error:
+        if error.name is None or not error.name.startswith(("PySide6", "shiboken6")):
+            raise
+        raise typer.BadParameter(
+            "Desktop support is not installed; run `uv sync --extra desktop --extra pipeline`"
+        ) from error
+    try:
+        result = run(_settings())
+    except RuntimeError as error:
+        raise typer.BadParameter(str(error)) from error
+    raise typer.Exit(result)
 
 
 @cli.command()
@@ -155,6 +200,39 @@ def predict_camera(
         ),
     )
     _print_model(recognizer.predict(confidence_threshold=confidence, guided=preview))
+
+
+@cli.command("evaluate-detector")
+def evaluate_detector(
+    dataset: Path,
+    output: Annotated[Path, typer.Option("--output", help="New directory for metrics and images.")],
+    image_size: Annotated[list[int] | None, typer.Option("--image-size", min=128, max=4096)] = None,
+    full_pages: Annotated[
+        bool, typer.Option("--full-pages", help="Evaluate root images; collapse labels to symbol.")
+    ] = False,
+    max_detections: Annotated[int | None, typer.Option("--max-detections", min=1, max=5000)] = None,
+) -> None:
+    """Evaluate the explicitly selected detector on local train/val/test annotations."""
+    from ai_scanner_client.inference.evaluation import DatasetDetectionEvaluator
+
+    manager = _model_manager(_settings())
+    manager.refresh()
+    evaluator = DatasetDetectionEvaluator(manager.selected_bundle(), max_detections=max_detections)
+    summary = evaluator.run(
+        dataset,
+        output,
+        image_sizes=image_size or [640, 960],
+        progress=typer.echo,
+        full_pages=full_pages,
+    )
+    typer.echo(f"Report: {output / 'report.md'}")
+    for row in summary["metrics"]:
+        if row["confidence"] == 0.25:
+            typer.echo(
+                f"{row['split']} imgsz={row['image_size']}: "
+                f"precision={row['precision']:.1%}, recall={row['recall']:.1%}, "
+                f"TP={row['tp']}, FP={row['fp']}, FN={row['fn']}"
+            )
 
 
 @cli.command()

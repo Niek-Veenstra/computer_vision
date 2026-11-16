@@ -106,3 +106,51 @@ Screen {
     text-style: bold;
     min-height: 2;
 }
+
+#detector-panel {
+    height: auto;
+}
+
+CameraPreviewScreen {
+    align: center middle;
+    background: $background 70%;
+}
+
+#camera-dialog {
+    width: 96%;
+    height: 96%;
+    border: round $accent;
+    background: $surface;
+    padding: 0 1;
+}
+
+#camera-title {
+    height: 2;
+    text-style: bold;
+    color: $accent;
+}
+
+#camera-image {
+    height: 1fr;
+    content-align: center middle;
+    overflow: hidden;
+}
+
+#camera-labels {
+    height: 3;
+    color: $success;
+}
+
+#camera-instructions {
+    height: 2;
+}
+
+#camera-controls {
+    height: 3;
+}
+
+#camera-controls Button {
+    min-width: 12;
+    width: 1fr;
+    margin-right: 1;
+}

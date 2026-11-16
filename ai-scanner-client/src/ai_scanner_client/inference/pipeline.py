@@ -39,6 +39,16 @@ class SymbolRecognitionPipeline:
             raise FileNotFoundError(f"Image does not exist: {image_path}")
         with Image.open(image_path) as source:
             image = source.convert("RGB")
+        return self.predict_image(image, confidence_threshold=confidence_threshold)
+
+    def predict_image(
+        self,
+        image: Image.Image,
+        *,
+        confidence_threshold: float | None = None,
+    ) -> PagePrediction:
+        """Recognize an in-memory camera frame using the same RGB crop preprocessing."""
+        image = image.convert("RGB")
         candidates = self._detector.detect(image, confidence_threshold=confidence_threshold)
         valid_candidates = []
         crops = []
@@ -50,7 +60,13 @@ class SymbolRecognitionPipeline:
             if right <= left or bottom <= top:
                 continue
             valid_candidates.append((candidate, left, top, right, bottom))
-            crops.append(image.crop((left, top, right, bottom)))
+            crop = image.crop((left, top, right, bottom))
+            if candidate.mask is not None:
+                if candidate.mask.size != image.size:
+                    raise ValueError("Object mask must match the input image size")
+                mask = candidate.mask.convert("L").crop((left, top, right, bottom))
+                crop = Image.composite(crop, Image.new("RGB", crop.size, "white"), mask)
+            crops.append(crop)
 
         predictions = self._classifier.predict_images(crops)
         detections = [

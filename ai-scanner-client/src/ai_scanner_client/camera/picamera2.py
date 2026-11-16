@@ -19,11 +19,13 @@ class Picamera2Camera:
         width: int,
         height: int,
         warmup_seconds: float,
+        autofocus: bool = True,
     ) -> None:
         self._camera_number = camera_number
         self._width = width
         self._height = height
         self._warmup_seconds = warmup_seconds
+        self._autofocus = autofocus
         self._camera: object | None = None
 
     @property
@@ -44,8 +46,18 @@ class Picamera2Camera:
         camera = picamera2_module.Picamera2(self._camera_number)
         try:
             configuration = camera.create_still_configuration(
-                main={"size": (self._width, self._height), "format": "RGB888"}
+                main={"size": (self._width, self._height), "format": "BGR888"}
             )
+            # libcamera's BGR888 yields [R, G, B] bytes; RGB888 yields [B, G, R].
+            controls = {}
+            supported = camera.camera_controls
+            if self._autofocus and "AfMode" in supported:
+                libcamera = import_module("libcamera")
+                controls["AfMode"] = libcamera.controls.AfModeEnum.Continuous
+                if "AfRange" in supported:
+                    controls["AfRange"] = libcamera.controls.AfRangeEnum.Full
+            if controls:
+                configuration.setdefault("controls", {}).update(controls)
             camera.configure(configuration)
             camera.start()
         except Exception as error:

@@ -4,10 +4,12 @@ from uuid import UUID
 
 from ai_scanner_client.backend.client import ScannerBackendClient
 from ai_scanner_client.camera.base import CameraCapture
+from ai_scanner_client.camera.recognition_preview import RecognitionCameraPreview
 from ai_scanner_client.inference.classifier import SymbolClassifier
 from ai_scanner_client.models import (
     DocumentMarkers,
     MarkerContent,
+    PageRecognitionResult,
     RecognitionResult,
     ScanSession,
 )
@@ -21,10 +23,12 @@ class RecordingSession:
         classifier: SymbolClassifier,
         backend: ScannerBackendClient,
         camera: CameraCapture,
+        preview: RecognitionCameraPreview | None = None,
     ) -> None:
         self._classifier = classifier
         self._backend = backend
         self._camera = camera
+        self._preview = preview
         self._session: ScanSession | None = None
         self._document: DocumentMarkers | None = None
         self._capture_directory: TemporaryDirectory[str] | None = None
@@ -60,7 +64,9 @@ class RecordingSession:
         self._document = document
         return session, document
 
-    def scan(self, marker_id: UUID) -> RecognitionResult:
+    def scan(
+        self, marker_id: UUID, *, preview: RecognitionCameraPreview | None = None
+    ) -> RecognitionResult | PageRecognitionResult:
         document = self.document
         marker = next((item for item in document.markers if item.id == marker_id), None)
         if marker is None:
@@ -68,13 +74,26 @@ class RecordingSession:
 
         if self._capture_directory is None:
             raise RuntimeError("Camera capture directory is not available")
-        image_path = Path(self._capture_directory.name) / "capture.png"
-        try:
-            self._camera.capture(image_path)
-            prediction = self._classifier.predict(image_path)
-        finally:
-            image_path.unlink(missing_ok=True)
-        content = [MarkerContent(type="inlineMath", value=prediction.label)]
+        page = None
+        active_preview = preview if preview is not None else self._preview
+        if active_preview is not None:
+            page = active_preview.recognize(self._camera)
+            if not page.detections:
+                raise ValueError("No symbols recognized; marker has not been changed")
+            label = "".join(
+                item.prediction.label
+                for item in sorted(page.detections, key=lambda item: item.box.left)
+            )
+            page = page.model_copy(update={"sequence": label})
+        else:
+            image_path = Path(self._capture_directory.name) / "capture.png"
+            try:
+                self._camera.capture(image_path)
+                prediction = self._classifier.predict(image_path)
+            finally:
+                image_path.unlink(missing_ok=True)
+            label = prediction.label
+        content = [MarkerContent(type="inlineMath", value=label)]
         update = self._backend.update_marker(
             document.document_id,
             marker_id,
@@ -83,6 +102,8 @@ class RecordingSession:
         )
         document.version = update.version
         marker.content = content
+        if page is not None:
+            return PageRecognitionResult(prediction=page, update=update)
         return RecognitionResult(prediction=prediction, update=update)
 
     def complete(self) -> ScanSession:

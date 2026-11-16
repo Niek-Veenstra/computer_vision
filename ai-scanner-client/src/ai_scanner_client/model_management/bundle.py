@@ -32,6 +32,7 @@ class PreprocessingManifest(ManifestModel):
 
 
 class DetectorManifest(ManifestModel):
+    task: Literal["detect", "segment"] = "detect"
     format: DetectorFormat
     architecture: str = Field(min_length=1, max_length=100)
     run_id: str = Field(min_length=1, max_length=150)

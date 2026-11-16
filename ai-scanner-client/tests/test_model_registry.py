@@ -121,3 +121,60 @@ def test_refresh_validates_optional_detector_artifact(tmp_path: Path) -> None:
 
     assert snapshot.models[0].has_detector is True
     assert ModelRegistry(models_directory).refresh().models[0].id == "pipeline-model"
+
+
+def test_configure_detector_copies_weights_and_preserves_classifier_and_selection(tmp_path: Path):
+    from ai_scanner_client.model_management.bundle import DetectorManifest
+
+    models = tmp_path / "models"
+    bundle = write_bundle(models, "classifier")
+    original = json.loads((bundle / "manifest.json").read_text())
+    store = ModelSelectionStore(tmp_path / "selection.json")
+    manager = ModelManager(ModelRegistry(models), store)
+    manager.refresh()
+    manager.select("classifier")
+    selected = store.read()
+    weights = tmp_path / "incoming.pt"
+    weights.write_bytes(b"trained-yolo")
+    configuration = DetectorManifest(
+        format="ultralytics",
+        architecture="yolo11n",
+        run_id="training-run",
+        model_file="incoming.pt",
+        image_size=640,
+    )
+
+    snapshot = manager.configure_detector("classifier", weights, configuration)
+    weights.unlink()
+    loaded = manager.get_bundle("classifier")
+    assert snapshot.models[0].has_detector
+    assert loaded.detector_path.read_bytes() == b"trained-yolo"
+    assert loaded.manifest.detector.image_size == 640
+    assert loaded.manifest.detector.model_sha256 is not None
+    assert store.read() == selected
+    assert loaded.manifest.model_file == original["modelFile"]
+    assert loaded.model_path.read_bytes() == b"model"
+    assert loaded.class_mapping_path.read_text() == '["0", "1"]'
+    assert loaded.manifest.preprocessing.width == 128
+    assert manager.refresh().invalid_bundles == []
+
+
+def test_configure_missing_detector_keeps_manifest(tmp_path: Path):
+    from ai_scanner_client.model_management.bundle import DetectorManifest
+
+    bundle = write_bundle(tmp_path / "models", "classifier")
+    original = (bundle / "manifest.json").read_bytes()
+    manager = ModelManager(
+        ModelRegistry(tmp_path / "models"), ModelSelectionStore(tmp_path / "state")
+    )
+    manager.refresh()
+    configuration = DetectorManifest(
+        format="ultralytics",
+        architecture="yolo11n",
+        run_id="run",
+        model_file="missing.pt",
+    )
+    with pytest.raises(FileNotFoundError):
+        manager.configure_detector("classifier", tmp_path / "missing.pt", configuration)
+    assert (bundle / "manifest.json").read_bytes() == original
+    assert manager.current_selection() is None

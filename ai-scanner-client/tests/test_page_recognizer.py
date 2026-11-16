@@ -110,3 +110,20 @@ def test_camera_page_recognizer_uses_guided_preview() -> None:
     assert preview.used is True
     assert result.sequence == "12"
     assert camera.closed is True
+
+
+def test_live_page_recognizer_closes_camera_on_cancel():
+    import pytest
+
+    from ai_scanner_client.camera.preview import CaptureCancelledError
+
+    class Preview:
+        def recognize(self, camera):
+            assert camera.opened
+            raise CaptureCancelledError("cancelled")
+
+    camera = FakeCamera()
+    recognizer = CameraPageRecognizer(FakePipeline(), camera)
+    with pytest.raises(CaptureCancelledError):
+        recognizer.predict_live(Preview())
+    assert camera.closed

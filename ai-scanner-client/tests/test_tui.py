@@ -4,12 +4,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
 
-from textual.widgets import Button, DataTable, Static
+from textual.widgets import Button, DataTable, Input, Static
 
 from ai_scanner_client.config import ClientSettings
+from ai_scanner_client.interfaces.textual.app import AiScannerTui
 from ai_scanner_client.model_management.selection import ModelSelectionStore
 from ai_scanner_client.models import DocumentMarker, DocumentMarkers, ScanSession
-from ai_scanner_client.tui.app import AiScannerTui
 
 
 def write_bundle(models_directory: Path) -> None:
@@ -72,6 +72,17 @@ def test_tui_discovers_and_selects_model(tmp_path: Path) -> None:
             await app.workers.wait_for_complete()
             assert app.query_one("#scan-sequence", Button).disabled is False
 
+            incoming = tmp_path / "replacement.pt"
+            incoming.write_bytes(b"new detector")
+            app.query_one("#detector-path", Input).value = str(incoming)
+            app.query_one("#detector-run", Input).value = "replacement-run"
+            app.save_detector()
+            await app.workers.wait_for_complete()
+            saved_bundle = app._model_manager.get_bundle("cnn-v1-test")
+            assert saved_bundle.detector_path.read_bytes() == b"new detector"
+            assert saved_bundle.manifest.detector.run_id == "replacement-run"
+            assert "Detector saved" in str(app.query_one("#detector-status", Static).content)
+
             app._display_recording(
                 ScanSession(
                     id=UUID("7ebf4db5-284d-42c2-8c59-424ef0e870aa"),
@@ -105,6 +116,13 @@ def test_tui_discovers_and_selects_model(tmp_path: Path) -> None:
 
             await pilot.press("left")
             assert app.focused is markers
+
+            scans = []
+            app.action_scan_marker = lambda: scans.append(True)
+            app.marker_selected(DataTable.RowSelected(markers, 0, markers.ordered_rows[0].key))
+            assert scans == []
+            await pilot.pause()
+            assert app.focused is scan_button
 
             app.marker_highlighted(DataTable.RowHighlighted(markers, -1, None))  # type: ignore[arg-type]
             assert app._selected_marker_id is None

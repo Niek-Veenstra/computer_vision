@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Start altijd vanuit de projectmap, ook bij aanroepen via een absoluut pad.
+project_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 1
+cd "$project_dir" || exit 1
+
+if [[ $# -eq 0 || ${1:-} == --help || ${1:-} == -h || ${1:-} == help ]]; then
+    cat <<'HELP'
+Gebruik: ./scanner OPDRACHT [OPTIES]
+
+  start                         Open de app (alias voor tui)
+  desktop                       Open de PySide6 desktop-app
+  tui                           Open de terminal-app
+  models refresh                Zoek beschikbare modellen
+  models list                   Toon beschikbare modellen
+  models select MODEL_ID        Kies een model en bewaar de keuze
+  models current                Toon het gekozen model
+  predict AFBEELDING            Herken één symbool
+  predict-page AFBEELDING       Herken symbolen op een pagina
+  predict-camera                Open de camera en scan
+  whoami                        Controleer de scannerverbinding
+  markers DOCUMENT_ID           Toon documentmarkers
+  recognize-marker DOCUMENT_ID MARKER_ID AFBEELDING
+                                Herken en werk een marker bij
+  -h, --help, help               Toon deze hulp
+  cli-help                      Toon alle CLI-opties
+
+Voorbeelden:
+  ./scanner start
+  ./scanner predict-camera --no-preview
+  ./scanner predict-page --help
+HELP
+    exit 0
+fi
+
+case "$1" in
+    start) shift; set -- tui "$@" ;;
+    cli-help) shift; set -- --help "$@" ;;
+esac
+
+if [ -x "$project_dir/.venv/bin/python" ]; then
+    exec "$project_dir/.venv/bin/python" -m ai_scanner_client "$@"
+fi
+
+if command -v uv >/dev/null 2>&1; then
+    exec uv run ai-scanner-client "$@"
+fi
+
+printf '%s\n' 'Installeer eerst de projectomgeving met: uv sync --extra pipeline' >&2
+exit 127

@@ -1,6 +1,8 @@
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
+from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
@@ -88,8 +90,35 @@ class PagePrediction(ApiModel):
     image_height: int = Field(gt=0)
     sequence: str | None = None
     detections: list[DetectedSymbol]
+    region: BoundingBox | None = None
 
 
 class RecognitionResult(ApiModel):
     prediction: Prediction
     update: MarkerUpdateResult
+
+
+class PageRecognitionResult(ApiModel):
+    prediction: PagePrediction
+    update: MarkerUpdateResult
+
+
+class DetectedObject(ApiModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    box: BoundingBox
+    confidence: float = Field(ge=0.0, le=1.0)
+    class_index: int = Field(ge=0)
+    label: str
+    mask: Image.Image | None = Field(default=None, exclude=True, repr=False)
+
+
+class DetectorPrediction(ApiModel):
+    model_id: str
+    architecture: str
+    run_id: str
+    task: Literal["detect", "segment"]
+    image_width: int = Field(gt=0)
+    image_height: int = Field(gt=0)
+    detections: list[DetectedObject]
+    region: BoundingBox | None = None

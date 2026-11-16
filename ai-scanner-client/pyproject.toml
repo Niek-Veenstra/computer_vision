@@ -18,6 +18,15 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Qt 6.7 wheels support the Pi's Debian 12 / glibc 2.36 environment.
+desktop = [
+    "PySide6-Essentials>=6.7,<6.8",
+]
+camera-picamera2 = [
+    # Reuse the OS-provided Picamera2/libcamera and its NumPy 1.x extensions.
+    "numpy>=1.26,<2",
+    "opencv-python>=4.10,<4.12",
+]
 camera-opencv = [
     "opencv-python-headless>=4.10,<5",
 ]
@@ -27,6 +36,8 @@ tensorflow = [
 pipeline = [
     "tensorflow>=2.20,<2.21",
     "ultralytics>=8.3,<9",
+    "torch>=2",
+    "torchvision",
 ]
 
 [dependency-groups]
@@ -39,11 +50,20 @@ dev = [
 [project.scripts]
 ai-scanner-client = "ai_scanner_client.cli:main"
 
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux' and platform_machine == 'aarch64'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux' and platform_machine == 'aarch64'" }]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-ai_scanner_client = ["tui/*.tcss"]
+ai_scanner_client = ["interfaces/textual/*.tcss", "interfaces/pyside6/*.qss"]
 
 [tool.pytest.ini_options]
 addopts = "--strict-markers --strict-config"

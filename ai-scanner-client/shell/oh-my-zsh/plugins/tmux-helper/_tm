@@ -1,0 +1,38 @@
+#compdef tm
+
+local -a actions sessions
+actions=(
+  'new:Maak een sessie'
+  'attach:Open een bestaande sessie'
+  'detach:Verlaat tmux en laat de sessie draaien'
+  'switch:Wissel binnen tmux van sessie'
+  'list:Toon sessies'
+  'ls:Toon sessies (alias voor list)'
+  'rename:Hernoem de huidige sessie'
+  'kill:Stop de opgegeven sessie'
+  'raw:Gebruik alle tmux-opdrachten en opties'
+  'help:Toon hulp'
+)
+
+if (( CURRENT == 2 )); then
+  _describe 'actie' actions
+  return
+fi
+
+case $words[2] in
+  attach|switch|kill)
+    (( CURRENT == 3 )) || return 1
+    sessions=("${(@f)$(command tmux list-sessions -F '#{session_name}' 2>/dev/null)}")
+    sessions=("${(@)sessions:#}")
+    _describe 'tmux-sessie' sessions
+    ;;
+  new|rename)
+    (( CURRENT == 3 )) && _message 'sessienaam'
+    ;;
+  raw)
+    # Remove the helper action so native completion sees a normal tmux command.
+    words=(tmux "${(@)words[3,-1]}")
+    (( CURRENT-- ))
+    _tmux
+    ;;
+esac

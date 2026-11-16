@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 from ai_scanner_client.inference.detector import DetectionCandidate
@@ -46,7 +47,8 @@ class FakeClassifier:
         ]
 
 
-def test_pipeline_detects_clamps_batches_and_classifies(tmp_path: Path) -> None:
+@pytest.mark.parametrize("in_memory", [False, True])
+def test_pipeline_detects_clamps_batches_and_classifies(tmp_path: Path, in_memory: bool) -> None:
     image_path = tmp_path / "page.png"
     Image.new("RGB", (100, 80), color="white").save(image_path)
     pipeline = SymbolRecognitionPipeline(
@@ -59,7 +61,10 @@ def test_pipeline_detects_clamps_batches_and_classifies(tmp_path: Path) -> None:
         detector_run_id="symbol-detector4",
     )
 
-    result = pipeline.predict(image_path, confidence_threshold=0.4)
+    if in_memory:
+        result = pipeline.predict_image(Image.new("RGBA", (100, 80)), confidence_threshold=0.4)
+    else:
+        result = pipeline.predict(image_path, confidence_threshold=0.4)
 
     assert result.model_id == "pipeline-v1"
     assert result.detector_run_id == "symbol-detector4"

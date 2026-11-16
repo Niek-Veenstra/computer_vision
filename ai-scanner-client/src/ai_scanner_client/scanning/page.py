@@ -3,6 +3,7 @@ from tempfile import TemporaryDirectory
 
 from ai_scanner_client.camera.base import CameraCapture
 from ai_scanner_client.camera.preview import GuidedCameraPreview
+from ai_scanner_client.camera.recognition_preview import RecognitionCameraPreview
 from ai_scanner_client.inference.pipeline import SymbolRecognitionPipeline
 from ai_scanner_client.models import PagePrediction
 
@@ -46,5 +47,13 @@ class CameraPageRecognizer:
                     for detection in sorted(result.detections, key=lambda item: item.box.left)
                 )
                 return result.model_copy(update={"sequence": sequence})
+        finally:
+            self._camera.close()
+
+    def predict_live(self, preview: RecognitionCameraPreview) -> PagePrediction:
+        """Recognize and review live frames while owning the camera lifetime."""
+        self._camera.open()
+        try:
+            return preview.recognize(self._camera)
         finally:
             self._camera.close()

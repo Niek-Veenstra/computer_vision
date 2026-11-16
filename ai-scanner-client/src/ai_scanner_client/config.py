@@ -23,7 +23,10 @@ class ClientSettings(BaseSettings):
     camera_device: str = "0"
     camera_width: int = Field(default=1280, ge=128, le=8192)
     camera_height: int = Field(default=720, ge=128, le=8192)
+    camera_autofocus: bool = True
+    diagnostics_directory: Path = Path(".state/diagnostics")
     camera_warmup_seconds: float = Field(default=1.0, ge=0, le=30)
+    preview_port: int = Field(default=8765, ge=1024, le=65535)
     preview_guide_width_ratio: float = Field(default=0.85, gt=0, le=1)
     preview_guide_height_ratio: float = Field(default=0.35, gt=0, le=1)
 

@@ -1,6 +1,10 @@
+import hashlib
+import tempfile
+from pathlib import Path
+
 from ai_scanner_client.inference.classifier import SymbolClassifier
 from ai_scanner_client.inference.pipeline import SymbolRecognitionPipeline
-from ai_scanner_client.model_management.bundle import ModelBundle
+from ai_scanner_client.model_management.bundle import DetectorManifest, ModelBundle
 from ai_scanner_client.model_management.factory import ClassifierFactory, PipelineFactory
 from ai_scanner_client.model_management.registry import ModelRegistry, RegistrySnapshot
 from ai_scanner_client.model_management.selection import ModelSelection, ModelSelectionStore
@@ -50,6 +54,57 @@ class ModelManager:
         bundle = self._registry.get(model_id) if model_id is not None else self.selected_bundle()
         return self._classifier_factory.create(bundle)
 
-    def create_pipeline(self, model_id: str | None = None) -> SymbolRecognitionPipeline:
+    def create_pipeline(
+        self, model_id: str | None = None, classifier: SymbolClassifier | None = None
+    ) -> SymbolRecognitionPipeline:
         bundle = self._registry.get(model_id) if model_id is not None else self.selected_bundle()
+        if classifier is not None:
+            return self._pipeline_factory.create(bundle, classifier)
         return self._pipeline_factory.create(bundle)
+
+    def configure_detector(
+        self, model_id: str, source: Path, configuration: DetectorManifest
+    ) -> RegistrySnapshot:
+        """Copy detector weights into a discovered bundle and persist its configuration."""
+        bundle = self._registry.get(model_id)
+        source = source.expanduser()
+        if not source.is_file():
+            raise FileNotFoundError(f"Detector model does not exist: {source}")
+        # Hash the copied bytes, keeping the active manifest valid until the copy completes.
+        with tempfile.NamedTemporaryFile(dir=bundle.directory, suffix=".pt", delete=False) as file:
+            temporary = Path(file.name)
+            digest = hashlib.sha256()
+            try:
+                with source.open("rb") as input_file:
+                    for block in iter(lambda: input_file.read(1024 * 1024), b""):
+                        file.write(block)
+                        digest.update(block)
+            except BaseException:
+                temporary.unlink(missing_ok=True)
+                raise
+        model_hash = digest.hexdigest()
+        target = bundle.directory / f"detector-{model_hash}.pt"
+        try:
+            if target in {bundle.model_path, bundle.class_mapping_path}:
+                raise ValueError("Detector must not replace classifier artifacts")
+            temporary.replace(target)
+        finally:
+            temporary.unlink(missing_ok=True)
+        detector = configuration.model_copy(
+            update={
+                "model_file": target.name,
+                "model_sha256": model_hash,
+            }
+        )
+        manifest = bundle.manifest.model_copy(update={"detector": detector})
+        manifest_path = bundle.directory / "manifest.json"
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=bundle.directory, delete=False
+        ) as file:
+            temporary_manifest = Path(file.name)
+            file.write(manifest.model_dump_json(indent=2, by_alias=True) + "\n")
+        try:
+            temporary_manifest.replace(manifest_path)
+        finally:
+            temporary_manifest.unlink(missing_ok=True)
+        return self.refresh()

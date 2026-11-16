@@ -18,7 +18,7 @@ class CameraFactory:
                 camera_number = int(settings.camera_device)
             except ValueError as error:
                 raise ValueError("Picamera2 camera device must be a numeric index") from error
-            return Picamera2Camera(camera_number, **common)
+            return Picamera2Camera(camera_number, autofocus=settings.camera_autofocus, **common)
         if settings.camera_backend == "opencv":
             return OpenCvCamera(settings.camera_device, **common)
         raise ValueError(f"Unsupported camera backend: {settings.camera_backend}")
