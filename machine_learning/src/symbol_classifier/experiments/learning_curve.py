@@ -17,7 +17,7 @@ from tensorflow import keras
 from symbol_classifier import build_cnn
 
 
-DATA_DIR = Path("symbols_and_operators/classifier")
+DATA_DIR = Path("ml_data/symbols_and_operators/classifier")
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".gif"}
 IMAGE_SIZE = (128, 128)
 DEFAULT_FRACTIONS = (0.25, 0.5, 0.75, 1.0)

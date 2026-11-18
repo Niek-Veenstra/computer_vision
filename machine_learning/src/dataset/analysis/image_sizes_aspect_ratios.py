@@ -2,7 +2,7 @@ import os
 from PIL import Image
 import math
 
-DATASET_DIR = "new_symbols_operators_dataset"
+DATASET_DIR = "ml_data/new_symbols_operators_dataset"
 VALID_EXT = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 
 def safe_open_size(path: str):

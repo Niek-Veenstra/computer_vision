@@ -1,5 +1,11 @@
 # Machine learning project notes
 
+## Dataset storage
+
+- Store all datasets, source images, annotations and generated crops under `ml_data/`.
+- Current dataset directories are `ml_data/source_images/`, `ml_data/clipped_images/`, `ml_data/dataset_yolo/` and `ml_data/symbols_and_operators/`.
+- Model artifacts and training runs retain their existing paths outside `ml_data/`.
+
 ## Current classifier baseline
 
 - `symbol_classifier_final.keras` is currently a trained CNN v1 model from `build_cnn()`.

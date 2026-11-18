@@ -27,7 +27,7 @@ def main():
     run_dir = Path("runs/classifier") / datetime.now().strftime("%Y%m%d-%H%M%S")
     run_dir.mkdir(parents=True)
     train_set, validation_set = get_dataset(
-        "symbols_and_operators/classifier",
+        "ml_data/symbols_and_operators/classifier",
         TARGET_SIZE,
         batch_size=BATCH_SIZE,        
     )

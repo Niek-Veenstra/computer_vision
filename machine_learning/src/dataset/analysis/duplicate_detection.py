@@ -2,7 +2,7 @@ import os
 import hashlib
 from collections import defaultdict
 
-DATASET_DIR = "new_symbols_operators_dataset"
+DATASET_DIR = "ml_data/new_symbols_operators_dataset"
 VALID_EXT = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 
 def file_hash(path: str, chunk_size: int = 1024 * 1024) -> str:

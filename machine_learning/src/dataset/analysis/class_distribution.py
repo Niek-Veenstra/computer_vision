@@ -1,8 +1,8 @@
 from pathlib import Path
 
 
-DATASET_DIR = Path("symbols_and_operators/classifier")
-CLASS_FILE = Path("symbols_and_operators/classes.txt")
+DATASET_DIR = Path("ml_data/symbols_and_operators/classifier")
+CLASS_FILE = Path("ml_data/symbols_and_operators/classes.txt")
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".gif"}
 
 

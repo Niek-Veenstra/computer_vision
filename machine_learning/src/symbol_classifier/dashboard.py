@@ -30,20 +30,20 @@ from symbol_classifier.end_to_end import (
 
 
 MODEL_PATH = Path("symbol_classifier_final.keras")
-DATA_DIR = Path("symbols_and_operators/classifier")
-CLASS_FILE = Path("symbols_and_operators/classes.txt")
+DATA_DIR = Path("ml_data/symbols_and_operators/classifier")
+CLASS_FILE = Path("ml_data/symbols_and_operators/classes.txt")
 LEARNING_CURVE_DIR = Path("runs/learning_curve")
 MODEL_RUNS_DIR = Path("runs/models")
 DETECTOR_RUNS_DIR = Path("runs/detect")
-PIPELINE_DATA_DIR = Path("symbols_and_operators")
+PIPELINE_DATA_DIR = Path("ml_data/symbols_and_operators")
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 IMAGE_SIZE = (128, 128)
 BATCH_SIZE = 32
 PROJECT_IMAGE_DIRS = {
-    "Uitgesneden symbolen": Path("clipped_images"),
+    "Uitgesneden symbolen": Path("ml_data/clipped_images"),
     "Validatieset": DATA_DIR / "val",
     "Trainingsset": DATA_DIR / "train",
-    "Bronafbeeldingen": Path("source_images"),
+    "Bronafbeeldingen": Path("ml_data/source_images"),
 }
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp"}
 RESIZE_FILTERS = {
@@ -756,7 +756,7 @@ def learning_curve_summary(rows: list[dict]) -> list[dict]:
 def main() -> None:
     st.set_page_config(page_title="Classifierprestaties", page_icon="📊", layout="wide")
     st.title("Performance of the symbol classifier")
-    st.caption("Evaluatie op symbols_and_operators/classifier/val")
+    st.caption("Evaluatie op ml_data/symbols_and_operators/classifier/val")
 
     missing = [
         str(path)

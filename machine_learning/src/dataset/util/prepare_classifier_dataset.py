@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image
 
 
-SOURCE = Path("symbols_and_operators")
+SOURCE = Path("ml_data/symbols_and_operators")
 DESTINATION = SOURCE / "classifier"
 VALIDATION_RATIO = 0.2
 RANDOM_SEED = 42

@@ -8,7 +8,8 @@ bin
 __pycache__
 .venv/
 *.egg-info/
-symbols_and_operators/classifier/
+ml_data/symbols_and_operators/classifier/
+ml_data/dataset_yolo_augmented/
 symbol_classifier.keras
 symbol_classifier_final.keras
 runs/classifier/

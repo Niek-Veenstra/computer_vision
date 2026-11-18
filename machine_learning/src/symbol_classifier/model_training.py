@@ -16,7 +16,7 @@ from symbol_classifier import MODEL_BUILDERS, MODEL_LABELS
 from symbol_classifier.dataset import get_dataset
 
 
-DATA_DIR = Path("symbols_and_operators/classifier")
+DATA_DIR = Path("ml_data/symbols_and_operators/classifier")
 MODEL_RUNS_DIR = Path("runs/models")
 IMAGE_SIZE = (128, 128)
 BATCH_SIZE = 32

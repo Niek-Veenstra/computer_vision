@@ -2,9 +2,9 @@ import os
 import cv2
 import shutil
 
-YOLO_IMAGES = "symbols_and_operators/images"
-YOLO_LABELS = "symbols_and_operators/labels"
-OUT_DIR = "new_symbols_operators_dataset"
+YOLO_IMAGES = "ml_data/symbols_and_operators/images"
+YOLO_LABELS = "ml_data/symbols_and_operators/labels"
+OUT_DIR = "ml_data/new_symbols_operators_dataset"
 
 if os.path.exists(OUT_DIR):
     shutil.rmtree(OUT_DIR)

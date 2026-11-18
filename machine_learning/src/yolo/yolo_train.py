@@ -1,7 +1,7 @@
 import ultralytics.models as models
 model = models.YOLO()
 results = model.train(
-    data="dataset/dataset.yaml",
+    data="ml_data/dataset_yolo/dataset.yaml",
     epochs=100,
     imgsz=640,
     batch=16,
