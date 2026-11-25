@@ -6,7 +6,7 @@ from threading import RLock
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_camel
 
-from ai_scanner_client.model_management.bundle import ModelBundle, ModelManifest
+from ai_scanner_client.model_management.bundle import DetectorManifest, ModelBundle, ModelManifest
 
 
 class RegistryModel(BaseModel):
@@ -112,12 +112,29 @@ class ModelRegistry:
                 actual_hash = self._sha256(detector_path)
                 if actual_hash != manifest.detector.model_sha256:
                     raise ValueError("detector SHA-256 does not match the manifest")
+        options = {}
+        catalog = directory / "detectors.json"
+        if catalog.is_file():
+            for value in json.loads(catalog.read_text(encoding="utf-8")):
+                candidate = DetectorManifest.model_validate(value)
+                path = self._resolve_artifact(directory, candidate.model_file)
+                if path in {model_path, class_mapping_path} or path.suffix != ".pt":
+                    raise ValueError("detector option must refer to detector weights")
+                # Unavailable historical weights do not invalidate the active detector.
+                if not path.is_file():
+                    continue
+                if candidate.model_sha256 and self._sha256(path) != candidate.model_sha256:
+                    continue
+                options[candidate.model_file] = candidate
+        if manifest.detector is not None:
+            options[manifest.detector.model_file] = manifest.detector
         return ModelBundle(
             manifest=manifest,
             directory=directory.resolve(),
             model_path=model_path,
             class_mapping_path=class_mapping_path,
             detector_path=detector_path,
+            detector_options=tuple(options.values()),
         )
 
     @staticmethod

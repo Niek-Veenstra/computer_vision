@@ -10,6 +10,7 @@ Gebruik: ./scanner OPDRACHT [OPTIES]
 
   start                         Open de app (alias voor tui)
   desktop                       Open de PySide6 desktop-app
+  touch                         Open de touch-app (720 × 1280, volledig scherm)
   tui                           Open de terminal-app
   models refresh                Zoek beschikbare modellen
   models list                   Toon beschikbare modellen

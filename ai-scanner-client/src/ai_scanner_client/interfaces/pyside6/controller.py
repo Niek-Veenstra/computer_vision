@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
 
-from ai_scanner_client.backend.client import ScannerBackendClient
+from ai_scanner_client.backend.client import BackendRequestError, ScannerBackendClient
 from ai_scanner_client.camera.base import CameraCapture
 from ai_scanner_client.camera.diagnostics import CameraDiagnosticWriter
 from ai_scanner_client.camera.factory import CameraFactory
@@ -98,6 +98,12 @@ class DesktopController:
         self.manager.select(model_id)
         if model_id != self._loaded_id:
             self._invalidate_models()
+        return self._state()
+
+    def select_detector(self, model_id: str, model_file: str) -> DesktopState:
+        self._require_idle_session()
+        self._snapshot = self.manager.select_detector(model_id, model_file)
+        self._invalidate_models()
         return self._state()
 
     def configure_detector(
@@ -240,6 +246,8 @@ class DesktopController:
             recording.close()
 
     def error_message(self, error: Exception) -> str:
+        if isinstance(error, BackendRequestError):
+            return error.user_message
         message = str(error)
         if self.settings.scanner_api_key is not None:
             key = self.settings.scanner_api_key.get_secret_value()

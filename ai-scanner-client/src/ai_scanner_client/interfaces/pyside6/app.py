@@ -98,6 +98,7 @@ class ScannerDesktop(QMainWindow):
         self.state: DesktopState | None = None
         self._task: ServiceTask | None = None
         self._success: Callable[[object], None] | None = None
+        self._failure: Callable[[str], None] | None = None
         self._preview_active = False
         self._frozen = False
         self._has_detections = False
@@ -209,6 +210,11 @@ class ScannerDesktop(QMainWindow):
         form.addRow("Taak", self.task)
         form.addRow("Confidence", self.confidence)
         form.addRow("YOLO beeldmaat", self.image_size)
+        self.detector_choices = QComboBox()
+        form.addRow("Bewaarde YOLO-modellen", self.detector_choices)
+        self.choose_detector_button = QPushButton("Dit YOLO-model gebruiken")
+        self.choose_detector_button.clicked.connect(self.choose_detector)
+        form.addRow(self.choose_detector_button)
         self.configure_button = QPushButton("Detector opslaan")
         self.configure_button.clicked.connect(self.configure_detector)
         form.addRow(self.configure_button)
@@ -289,13 +295,18 @@ class ScannerDesktop(QMainWindow):
         self._update_controls()
 
     def _submit(
-        self, operation: Callable[[], object], success: Callable[[object], None], message: str
+        self,
+        operation: Callable[[], object],
+        success: Callable[[object], None],
+        message: str,
+        failure: Callable[[str], None] | None = None,
     ) -> None:
         if self._task is not None:
             return
         self.status.setText(message)
         self.status.setProperty("error", False)
         self._success = success
+        self._failure = failure
         self._task = ServiceTask(operation, self.controller.error_message)
         self._task.succeeded.connect(self._task_result)
         self._task.failed.connect(self._task_error)
@@ -310,6 +321,9 @@ class ScannerDesktop(QMainWindow):
 
     @Slot(str)
     def _task_error(self, message: str) -> None:
+        if self._failure is not None:
+            self._failure(message)
+            return
         self.status.setText(message)
         self.status.setProperty("error", True)
 
@@ -317,6 +331,7 @@ class ScannerDesktop(QMainWindow):
     def _task_finished(self) -> None:
         task, self._task = self._task, None
         self._success = None
+        self._failure = None
         self._preview_active = False
         if task is not None:
             task.deleteLater()
@@ -372,6 +387,12 @@ class ScannerDesktop(QMainWindow):
         count = len(state.registry.invalid_bundles)
         selection = state.selected_id or "geen; kies een model en druk op Model selecteren"
         text = f"Actief model: {selection}. {count} ongeldige bundle(s)."
+        active_bundle = state.bundles.get(state.selected_id)
+        active_detector = active_bundle.manifest.detector if active_bundle else None
+        if active_detector is not None:
+            text += f" YOLO: {active_detector.architecture} | Run: {active_detector.run_id}."
+        else:
+            text += " YOLO: niet ingesteld."
         if state.document is not None:
             text += f" Sessie actief · documentversie {state.document.version}."
         self.status.setText(text)
@@ -389,9 +410,19 @@ class ScannerDesktop(QMainWindow):
             return
         manifest = bundle.manifest
         detector = manifest.detector
+        self.detector_choices.clear()
+        for option in bundle.detector_options:
+            active = detector is not None and option.model_file == detector.model_file
+            label = f"{option.architecture} | {option.run_id}" + (" (actief)" if active else "")
+            self.detector_choices.addItem(label, option.model_file)
+        if detector is not None:
+            index = self.detector_choices.findData(detector.model_file)
+            self.detector_choices.setCurrentIndex(max(0, index))
+        self.choose_detector_button.setEnabled(bool(bundle.detector_options))
         self.model_info.setText(
             f"Classifier: {manifest.architecture}\nRun: {manifest.run_id}\n"
             f"Detector: {detector.architecture if detector else 'niet ingesteld'}\n"
+            f"Detector run: {detector.run_id if detector else 'niet ingesteld'}\n"
             f"RGB · 128 x 128 · float32 · geen normalisatie"
         )
         self.weights.setText(str(bundle.detector_path) if bundle.detector_path else "")
@@ -406,6 +437,19 @@ class ScannerDesktop(QMainWindow):
         filename, _ = QFileDialog.getOpenFileName(self, "YOLO-model kiezen", "", "YOLO (*.pt)")
         if filename:
             self.weights.setText(filename)
+
+    def choose_detector(self) -> None:
+        if self.state is None or self.models.currentData() is None:
+            return
+        model_id = self.models.currentData()
+        model_file = self.detector_choices.currentData()
+        if model_file is None:
+            return
+        self._submit(
+            lambda: self.controller.select_detector(model_id, model_file),
+            self._display_state,
+            "YOLO-model selecteren en controleren…",
+        )
 
     def configure_detector(self) -> None:
         if self.state is None or self.models.currentData() is None:
@@ -435,11 +479,21 @@ class ScannerDesktop(QMainWindow):
         )
 
     def check_backend(self) -> None:
+        if self._task is not None:
+            return
+
         def display(identity):
             self.backend_info.setText(f"Verbonden: {identity.name}\n{identity.id}")
             self.status.setText("Backendverbinding geslaagd")
 
-        self._submit(self.controller.check_backend, display, "Backend controleren…")
+        def unavailable(message):
+            self.backend_info.setText(message)
+            self.status.setText("Backendcontrole niet gelukt.")
+
+        self.backend_info.setText("Verbinding controleren…")
+        self._submit(
+            self.controller.check_backend, display, "Backend controleren…", failure=unavailable
+        )
 
     def start_recording(self) -> None:
         mode = self.mode.currentData()

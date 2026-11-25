@@ -64,3 +64,4 @@ class ModelBundle:
     model_path: Path
     class_mapping_path: Path
     detector_path: Path | None = None
+    detector_options: tuple[DetectorManifest, ...] = ()
