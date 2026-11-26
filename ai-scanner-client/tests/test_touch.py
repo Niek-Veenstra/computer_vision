@@ -129,7 +129,7 @@ def test_touch_keyboard_edits_paths_and_cancel_keeps_original(qt_app):
     assert field.text() == "/models/"
 
 
-def test_touch_marker_workflow_and_diagnostics(qt_app, desktop_services):
+def test_touch_marker_workflow_and_diagnostics(qt_app, desktop_services, monkeypatch):
     controller, preview, backend, cameras, *_ = desktop_services
     window = ScannerTouch(controller.settings, controller, preview)
     window.mode.setCurrentIndex(window.mode.findData("pipeline"))
@@ -162,15 +162,34 @@ def test_touch_marker_workflow_and_diagnostics(qt_app, desktop_services):
         assert backend.update_version is None
         assert window._screens.currentWidget() == window._overview
         assert window.tabs.currentWidget() == window.session_page
+        update_marker = backend.update_marker
+        operations = []
+
+        def fail_first_save(document_id, marker_id, **kwargs):
+            operations.append(kwargs["operation_id"])
+            if len(operations) == 1:
+                raise RuntimeError("Verbinding verbroken")
+            return update_marker(document_id, marker_id, **kwargs)
+
+        monkeypatch.setattr(backend, "update_marker", fail_first_save)
         window.marker_button.click()
         wait_for(qt_app, lambda: window.review_button.isEnabled())
         window.capture_confirm.click()
         wait_for(qt_app, lambda: window.save_button.isEnabled())
         window.capture_confirm.click()
         wait_for(qt_app, lambda: window._task is None)
+        assert window.status.text() == "Verbinding verbroken"
+        assert window.markers.item(0, 2).text() == ""
+        window.markers.cellWidget(0, 3).click()
+        wait_for(qt_app, lambda: window._task is None)
+        assert operations[0] == operations[1]
         assert backend.update_version == 3
         assert window.markers.item(0, 2).text() == "8"
         assert window.tabs.currentWidget() == window.session_page
+        window.markers.cellWidget(0, 3).click()
+        wait_for(qt_app, lambda: window._task is None)
+        assert operations[2] != operations[1]
+        assert backend.update_version == 4
         window.complete_button.click()
         wait_for(qt_app, lambda: window._task is None)
         assert not cameras[0].opened

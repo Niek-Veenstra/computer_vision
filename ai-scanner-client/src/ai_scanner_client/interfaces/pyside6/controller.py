@@ -212,6 +212,12 @@ class DesktopController:
         recording.close()
         return self._state()
 
+    def resend_marker(self, marker_id: UUID) -> DesktopState:
+        if self._recording is None:
+            raise RuntimeError("Er is geen actieve opnamesessie")
+        self._recording.resend_marker(marker_id)
+        return self._state()
+
     def preview_camera(
         self, mode: PreviewMode = PreviewMode.PIPELINE, region: RecognitionRegion | None = None
     ) -> PagePrediction | DetectorPrediction:

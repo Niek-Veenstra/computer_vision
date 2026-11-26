@@ -1,6 +1,7 @@
 import os
 import sys
 from pathlib import Path
+from uuid import UUID
 
 from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import (
@@ -11,6 +12,7 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QGridLayout,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
     QPushButton,
@@ -24,6 +26,7 @@ from PySide6.QtWidgets import (
 
 from ai_scanner_client.config import ClientSettings
 from ai_scanner_client.interfaces.pyside6.app import ScannerDesktop
+from ai_scanner_client.interfaces.pyside6.controller import DesktopState
 from ai_scanner_client.interfaces.touch.development import TouchShutdownSignals
 from ai_scanner_client.interfaces.touch.scrolling import TouchDragScroll
 
@@ -94,6 +97,8 @@ class TouchKeyboard(QDialog):
 
 class ScannerTouch(ScannerDesktop):
     """Touch layout using the desktop's worker, preview and complete action lifecycle."""
+
+    _resend_column = 3
 
     def __init__(self, settings: ClientSettings, controller=None, preview=None) -> None:
         super().__init__(settings, controller, preview)
@@ -194,7 +199,11 @@ class ScannerTouch(ScannerDesktop):
         self.markers.setMaximumHeight(16777215)
         self.markers.setMinimumHeight(240)
         self.markers.verticalHeader().setDefaultSectionSize(64)
-        self.markers.setColumnWidth(0, 140)
+        self.markers.setColumnCount(4)
+        self.markers.setHorizontalHeaderLabels(["Marker", "Label", "Inhoud", "Opslaan"])
+        header = self.markers.horizontalHeader()
+        header.setSectionResizeMode(self._resend_column, QHeaderView.ResizeMode.Fixed)
+        self.markers.setColumnWidth(self._resend_column, 180)
         self.tabs.addTab(self.session_page, "Sessies")
         self.tabs.addTab(settings_scroll, "Instellingen")
         self._drag_scroll = TouchDragScroll(self)
@@ -265,6 +274,35 @@ class ScannerTouch(ScannerDesktop):
         if dialog.exec() and dialog.selectedFiles():
             self.weights.setText(dialog.selectedFiles()[0])
         dialog.deleteLater()
+
+    def _display_state(self, state: DesktopState) -> None:
+        super()._display_state(state)
+        if state.document is None:
+            return
+        for row, marker in enumerate(state.document.markers):
+            button = QPushButton("Opnieuw sturen")
+            button.clicked.connect(
+                lambda checked=False, row=row, marker_id=marker.id: self._resend_marker(
+                    row, marker_id
+                )
+            )
+            self.markers.setCellWidget(row, self._resend_column, button)
+
+    def _resend_marker(self, row: int, marker_id: UUID) -> None:
+        if self._task is not None or self._closing:
+            return
+        self.markers.selectRow(row)
+
+        def display(state: DesktopState) -> None:
+            self._display_state(state)
+            self.markers.selectRow(row)
+            self.status.setText("Marker opnieuw opgeslagen")
+
+        self._submit(
+            lambda: self.controller.resend_marker(marker_id),
+            display,
+            "Marker opnieuw versturen…",
+        )
 
     def _begin_preview(self, operation, success) -> None:
         if self._task is not None:
