@@ -56,6 +56,7 @@ def test_tui_discovers_and_selects_model(tmp_path: Path) -> None:
             await app.workers.wait_for_complete()
             table = app.query_one("#models-table", DataTable)
             assert table.row_count == 1
+            assert "geen model geselecteerd" in str(app.query_one("#active-detector", Static).content)
             assert "1 valid model" in str(app.query_one("#models-status", Static).content)
             assert app.query_one("#start-recording", Button).disabled is False
             assert app.query_one("#scan-marker", Button).disabled is True
@@ -72,6 +73,11 @@ def test_tui_discovers_and_selects_model(tmp_path: Path) -> None:
             await app.workers.wait_for_complete()
             assert app.query_one("#scan-sequence", Button).disabled is False
 
+            active = str(app.query_one("#active-detector", Static).content)
+            assert "yolo11n" in active
+            assert "detector-test-run" in active
+            assert "Run: test-run" not in active  # Do not show the classifier run as YOLO.
+
             incoming = tmp_path / "replacement.pt"
             incoming.write_bytes(b"new detector")
             app.query_one("#detector-path", Input).value = str(incoming)
@@ -81,6 +87,7 @@ def test_tui_discovers_and_selects_model(tmp_path: Path) -> None:
             saved_bundle = app._model_manager.get_bundle("cnn-v1-test")
             assert saved_bundle.detector_path.read_bytes() == b"new detector"
             assert saved_bundle.manifest.detector.run_id == "replacement-run"
+            assert "replacement-run" in str(app.query_one("#active-detector", Static).content)
             assert "Detector saved" in str(app.query_one("#detector-status", Static).content)
 
             app._display_recording(

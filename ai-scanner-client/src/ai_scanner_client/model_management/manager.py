@@ -1,4 +1,5 @@
 import hashlib
+import json
 import tempfile
 from pathlib import Path
 
@@ -62,6 +63,26 @@ class ModelManager:
             return self._pipeline_factory.create(bundle, classifier)
         return self._pipeline_factory.create(bundle)
 
+    def select_detector(self, model_id: str, model_file: str) -> RegistrySnapshot:
+        """Explicitly activate an available detector, preserving inference settings."""
+        bundle = self._registry.get(model_id)
+        choice = next((item for item in bundle.detector_options if item.model_file == model_file), None)
+        if choice is None:
+            raise ValueError("YOLO-model is niet beschikbaar; vernieuw de modellenlijst")
+        source = ModelRegistry._resolve_artifact(bundle.directory, choice.model_file)
+        if not source.is_file():
+            raise FileNotFoundError("YOLO-gewichten ontbreken")
+        if choice.model_sha256 and ModelRegistry._sha256(source) != choice.model_sha256:
+            raise ValueError("YOLO SHA-256 komt niet overeen; model niet gewijzigd")
+        active = bundle.manifest.detector
+        if active is not None:
+            choice = choice.model_copy(update={
+                "confidence_threshold": active.confidence_threshold,
+                "image_size": active.image_size,
+                "max_detections": active.max_detections,
+            })
+        return self.configure_detector(model_id, source, choice)
+
     def configure_detector(
         self, model_id: str, source: Path, configuration: DetectorManifest
     ) -> RegistrySnapshot:
@@ -96,6 +117,20 @@ class ModelManager:
                 "model_sha256": model_hash,
             }
         )
+        options = {item.model_file: item for item in bundle.detector_options}
+        if bundle.manifest.detector is not None:
+            options[bundle.manifest.detector.model_file] = bundle.manifest.detector
+        options[detector.model_file] = detector
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=bundle.directory, delete=False
+        ) as file:
+            temporary_catalog = Path(file.name)
+            json.dump([item.model_dump(by_alias=True, mode="json") for item in options.values()], file, indent=2)
+            file.write("\n")
+        try:
+            temporary_catalog.replace(bundle.directory / "detectors.json")
+        finally:
+            temporary_catalog.unlink(missing_ok=True)
         manifest = bundle.manifest.model_copy(update={"detector": detector})
         manifest_path = bundle.directory / "manifest.json"
         with tempfile.NamedTemporaryFile(

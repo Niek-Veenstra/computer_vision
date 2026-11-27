@@ -100,6 +100,12 @@ class DesktopController:
             self._invalidate_models()
         return self._state()
 
+    def select_detector(self, model_id: str, model_file: str) -> DesktopState:
+        self._require_idle_session()
+        self._snapshot = self.manager.select_detector(model_id, model_file)
+        self._invalidate_models()
+        return self._state()
+
     def configure_detector(
         self, model_id: str, weights: Path, configuration: DetectorManifest
     ) -> DesktopState:

@@ -250,6 +250,20 @@ de Keras-classifier. Modellen worden hergebruikt; camera-inference en het omzett
 van frames naar terminalkleuren draaien buiten de Textual UI-loop.
 De losse CLI-opdracht `predict-camera` gebruikt nog een OpenCV-venster als preview.
 
+### Wisselen tussen bewaarde YOLO-modellen
+
+Kies bij de gewenste classifier onder **Bewaarde YOLO-modellen** (desktop), of in
+de YOLO-keuzelijst (terminal), een architectuur/trainingsrun. Klik daarna op
+**Dit YOLO-model gebruiken**. Alleen een keuze aanklikken activeert niets.
+De actieve detector en run blijven zichtbaar in de app. Stop eerst de preview en
+rond een eventuele opnamesessie af; de volgende preview laadt de gekozen detector.
+De classifier, confidence en YOLO-beeldmaat blijven bij het wisselen gelijk.
+
+Nieuwe detectoren opslaan bewaart ook de vorige keuze in `detectors.json` binnen
+de classifierbundle. Gewichten blijven bij de bundle, buiten Git. De keuze blijft
+na herstart behouden. Ontbrekende of beschadigde historische gewichten worden
+niet aangeboden; bij een mislukte wissel blijft de bestaande detector actief.
+
 ### Classifier en objectdetector instellen
 
 Kies in de terminalinterface de Keras-classifier in de modellijst. Vul onder

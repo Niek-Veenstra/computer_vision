@@ -153,6 +153,7 @@ class CameraPreviewScreen(ModalScreen[None]):
     def compose(self) -> ComposeResult:
         with Vertical(id="camera-dialog"):
             yield Static("Camera · Live herkenning", id="camera-title")
+            yield Static("YOLO: wachten op herkenning", id="camera-detector", markup=False)
             yield Static("Camera starten…", id="camera-image")
             yield Static("Zoeken naar symbolen…", id="camera-labels", markup=False)
             yield Static(
@@ -190,6 +191,13 @@ class CameraPreviewScreen(ModalScreen[None]):
         self.query_one("#camera-title", Static).update(
             "Camera · Controleer resultaat" if self._frozen else "Camera · Live herkenning"
         )
+        if result is not None:
+            detector_text = (
+                "YOLO: niet gebruikt (handmatig kader)"
+                if result.detector_architecture == "manual-guide"
+                else f"YOLO: {result.detector_architecture} | Run: {result.detector_run_id}"
+            )
+            self.query_one("#camera-detector", Static).update(detector_text)
         if result is not None and result.detections:
             labels = "  |  ".join(
                 f"{item.prediction.label} ({item.prediction.confidence:.0%})"

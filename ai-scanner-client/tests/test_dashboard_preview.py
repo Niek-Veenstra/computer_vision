@@ -52,6 +52,14 @@ def test_dashboard_screen_controls_review_save_retry_cancel(tmp_path):
             preview.show(Image.new("RGB", (640, 480), "red"))
             screen._refresh_frame()
             assert "8 (95%)" in str(screen.query_one("#camera-labels", Static).content)
+            identity = str(screen.query_one("#camera-detector", Static).content)
+            assert result.detector_architecture in identity
+            assert result.detector_run_id in identity
+            # Identity must remain visible even when the detector finds no objects.
+            preview.set_state(result.model_copy(update={"detections": []}), False)
+            preview.show(Image.new("RGB", (640, 480), "red"))
+            screen._refresh_frame()
+            assert str(screen.query_one("#camera-detector", Static).content) == identity
             assert screen.query_one("#camera-save", Button).disabled
             await pilot.press("space")
             assert preview.poll_key() == 32

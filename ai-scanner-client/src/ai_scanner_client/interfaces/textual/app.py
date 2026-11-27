@@ -7,7 +7,7 @@ from textual import on, work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
-from textual.widgets import Button, DataTable, Footer, Header, Input, Label, Static
+from textual.widgets import Button, DataTable, Footer, Header, Input, Label, Select, Static
 
 from ai_scanner_client.backend.client import ScannerBackendClient
 from ai_scanner_client.camera.base import CameraCapture
@@ -120,6 +120,7 @@ class AiScannerTui(App[None]):
 
     def compose(self) -> ComposeResult:
         yield Header()
+        yield Static("Actieve YOLO: geen model geselecteerd", id="active-detector", markup=False)
         with VerticalScroll(id="content"):
             with Horizontal(id="workspace"):
                 with Vertical(id="models-panel", classes="panel"):
@@ -151,6 +152,8 @@ class AiScannerTui(App[None]):
                     yield Static("Select a model bundle with a detector.", id="sequence-status")
             with Vertical(id="detector-panel", classes="panel"):
                 yield Label("Configure YOLO for highlighted classifier", classes="panel-title")
+                yield Select([], prompt="Kies een bewaard YOLO-model", id="detector-choice")
+                yield NavigableButton("Dit YOLO-model gebruiken", id="use-detector")
                 yield Input(placeholder="YOLO weights path (.pt)", id="detector-path")
                 yield Input(
                     placeholder="Detector architecture (e.g. yolo11n)", id="detector-architecture"
@@ -345,6 +348,29 @@ class AiScannerTui(App[None]):
         self._sequence_preview_active = True
         self.push_screen(CameraPreviewScreen(preview))
         self._scan_sequence_worker()
+
+    @on(Button.Pressed, "#use-detector")
+    def use_detector(self) -> None:
+        if self._recording is not None or self._marker_preview_active or self._sequence_preview_active:
+            self.notify("Stop de preview/opnamesessie voordat je YOLO wisselt.", severity="warning")
+            return
+        choice = self.query_one("#detector-choice", Select).value
+        if self._highlighted_model_id is None or choice is Select.BLANK:
+            return
+        self._use_detector_worker(self._highlighted_model_id, str(choice))
+
+    @work(thread=True, group="models", exclusive=True, exit_on_error=False)
+    def _use_detector_worker(self, model_id: str, model_file: str) -> None:
+        try:
+            snapshot = self._model_manager.select_detector(model_id, model_file)
+        except Exception as error:
+            self.call_from_thread(self._show_worker_error, "detector-status", error)
+            return
+        self._loaded_classifier = None
+        self._loaded_pipeline = None
+        self._loaded_model_id = None
+        self.call_from_thread(self._display_snapshot, snapshot)
+        self.call_from_thread(self._detector_saved, model_id)
 
     @on(Button.Pressed, "#save-detector")
     def save_detector(self) -> None:
@@ -579,6 +605,18 @@ class AiScannerTui(App[None]):
                 details = f"{details}\n\nRejected bundles:\n{issues}"
             self.query_one("#model-details", Static).update(details)
         selected_model = next((model for model in snapshot.models if model.id == current_id), None)
+        if selected_model is None:
+            detector_text = "Actieve YOLO: geen model geselecteerd"
+        else:
+            selected_bundle = self._model_manager.get_bundle(selected_model.id)
+            detector = selected_bundle.manifest.detector
+            detector_text = (
+                f"Actieve YOLO: {detector.architecture} | Run: {detector.run_id}"
+                f" | Bundle: {selected_model.id}"
+                if detector is not None
+                else f"Actieve YOLO: niet ingesteld | Bundle: {selected_model.id}"
+            )
+        self.query_one("#active-detector", Static).update(detector_text)
         self.query_one("#scan-sequence", Button).disabled = (
             selected_model is None or not selected_model.has_detector or self._recording is not None
         )
@@ -596,6 +634,14 @@ class AiScannerTui(App[None]):
             return
         manifest = bundle.manifest
         detector = manifest.detector
+        choices = self.query_one("#detector-choice", Select)
+        choices.set_options([
+            (f"{item.architecture} | {item.run_id}" +
+             (" (actief)" if detector and item.model_file == detector.model_file else ""), item.model_file)
+            for item in bundle.detector_options
+        ])
+        choices.value = detector.model_file if detector is not None else Select.BLANK
+        self.query_one("#use-detector", Button).disabled = not bool(bundle.detector_options)
         self.query_one("#detector-path", Input).value = (
             str(bundle.detector_path) if bundle.detector_path is not None else ""
         )
