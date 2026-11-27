@@ -1,11 +1,14 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { onScopeDispose, ref, watch } from 'vue'
 import type { UseFetchReturn } from '@vueuse/core'
 import type { JSONContent } from '@tiptap/vue-3'
 import type { PortalDocument } from '@/domain/document'
 import { ApiError } from '@/fetch/instance'
+import { onServerEvent } from '@/services/server-events'
+import { useTokenStore } from '@/stores/token'
 import {
   createDocument,
+  deleteDocument,
   getDocument,
   listDocuments,
   updateDocument,
@@ -29,6 +32,7 @@ export const useDocumentsStore = defineStore('documents', () => {
   const documents = ref<PortalDocument[]>([])
   const loading = ref(false)
   const creating = ref(false)
+  const deleting = ref(new Set<string>())
   const loadError = ref('')
   const createError = ref('')
   const saveState = ref<Record<string, SaveState>>({})
@@ -37,7 +41,69 @@ export const useDocumentsStore = defineStore('documents', () => {
   const pending = new Map<string, Changes>()
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
   const saving = new Set<string>()
+  const removedDuringList = new Set<string>()
   let listRequest: Promise<void> | null = null
+
+
+  const markerVersions = new Map<string, number>()
+  const refreshing = new Set<string>()
+  const tokenStore = useTokenStore()
+
+  const stopEvents = onServerEvent((event) => {
+    if (event.type !== 'document.marker.updated') return
+    const { documentId, markerId, version } = event.data
+    if (typeof documentId !== 'string' || typeof markerId !== 'string' ||
+        typeof version !== 'number' || !Number.isSafeInteger(version)) return
+    markerVersions.set(documentId, Math.max(markerVersions.get(documentId) ?? 0, version))
+    void refreshMarkers(documentId)
+  })
+  onScopeDispose(stopEvents)
+  watch(() => tokenStore.token, () => markerVersions.clear(), { flush: 'sync' })
+
+  async function refreshMarkers(id: string) {
+    const requiredVersion = markerVersions.get(id)
+    const current = documents.value.find((item) => item.id === id)
+    if (!requiredVersion || !current || deleting.value.has(id) || saving.has(id) || refreshing.has(id)) return
+    if (current.version >= requiredVersion) {
+      markerVersions.delete(id)
+      return
+    }
+    const token = tokenStore.token
+    refreshing.add(id)
+    let retryAfterSave = false
+    try {
+      const latest = await executeDocumentFetch(getDocument(id))
+      const document = documents.value.find((item) => item.id === id)
+      if (token !== tokenStore.token || !document || deleting.value.has(id)) return
+      if (saving.has(id)) {
+        retryAfterSave = true
+        return
+      }
+      if (latest.version <= document.version) return
+      if (pending.has(id) || saveState.value[id] === 'conflict') {
+        clearTimeout(timers.get(id))
+        timers.delete(id)
+        saveState.value[id] = 'conflict'
+        saveErrors.value[id] = 'A scanner updated this document. Your local edits have been kept. Copy them before reloading the latest version.'
+        return
+      }
+      upsert(latest)
+      saveState.value[id] = 'saved'
+      saveErrors.value[id] = ''
+      if (latest.version >= (markerVersions.get(id) ?? 0)) markerVersions.delete(id)
+    } catch (error) {
+      if (token === tokenStore.token && documents.value.some((item) => item.id === id)) {
+        saveErrors.value[id] = 'Could not refresh scanner results. ' + errorMessage(error)
+        saveState.value[id] = 'conflict'
+      }
+    } finally {
+      refreshing.delete(id)
+      if (token === tokenStore.token && saveState.value[id] !== 'conflict' &&
+          (retryAfterSave || (markerVersions.get(id) ?? 0) > requiredVersion)) {
+        void refreshMarkers(id)
+      }
+    }
+  }
 
   function upsert(document: PortalDocument) {
     const index = documents.value.findIndex((item) => item.id === document.id)
@@ -52,23 +118,30 @@ export const useDocumentsStore = defineStore('documents', () => {
     loadError.value = ''
     listRequest = executeDocumentFetch(listDocuments())
       .then((result) => {
+        const visibleDocuments = result.filter((document) => !removedDuringList.has(document.id))
         const localEdits = documents.value.filter(
           (document) => pending.has(document.id) || saving.has(document.id),
         )
         const editedById = new Map(localEdits.map((document) => [document.id, document]))
-        const returnedIds = new Set(result.map((document) => document.id))
+        const returnedIds = new Set(visibleDocuments.map((document) => document.id))
         documents.value = [
-          ...result.map((document) => editedById.get(document.id) ?? document),
+          ...visibleDocuments.map((document) => {
+            const local = documents.value.find((item) => item.id === document.id)
+            if (local && local.version > document.version) return local
+            return editedById.get(document.id) ?? document
+          }),
           ...localEdits.filter((document) => !returnedIds.has(document.id)),
         ]
-        for (const document of result) {
+        for (const document of visibleDocuments) {
           if (!saveState.value[document.id]) saveState.value[document.id] = 'saved'
+          void refreshMarkers(document.id)
         }
       })
       .catch((error: unknown) => {
         loadError.value = errorMessage(error)
       })
       .finally(() => {
+        removedDuringList.clear()
         loading.value = false
         listRequest = null
       })
@@ -77,12 +150,16 @@ export const useDocumentsStore = defineStore('documents', () => {
 
   async function loadOne(id: string) {
     const cached = documents.value.find((item) => item.id === id)
-    if (cached) return cached
+    if (cached) {
+      await refreshMarkers(id)
+      return documents.value.find((item) => item.id === id) ?? cached
+    }
     loadError.value = ''
     try {
       const document = await executeDocumentFetch(getDocument(id))
       upsert(document)
-      return document
+      await refreshMarkers(id)
+      return documents.value.find((item) => item.id === id) ?? document
     } catch (error) {
       loadError.value = errorMessage(error)
       return null
@@ -111,6 +188,30 @@ export const useDocumentsStore = defineStore('documents', () => {
     }
   }
 
+  async function remove(id: string) {
+    if (deleting.value.has(id)) return false
+    deleting.value.add(id)
+    try {
+      const request = deleteDocument(id)
+      await request.execute()
+      const error = request.error.value
+      if (error && !(error instanceof ApiError && error.status === 404)) throw error
+
+      if (listRequest) removedDuringList.add(id)
+      const timer = timers.get(id)
+      if (timer) clearTimeout(timer)
+      timers.delete(id)
+      pending.delete(id)
+      documents.value = documents.value.filter((document) => document.id !== id)
+      delete saveState.value[id]
+      delete saveErrors.value[id]
+      return true
+    } finally {
+      deleting.value.delete(id)
+      if (saveState.value[id] === 'saving' && pending.has(id)) void saveNow(id)
+    }
+  }
+
   function update(id: string, changes: Changes) {
     const document = documents.value.find((item) => item.id === id)
     if (!document) return
@@ -134,7 +235,7 @@ export const useDocumentsStore = defineStore('documents', () => {
     const timer = timers.get(id)
     if (timer) clearTimeout(timer)
     timers.delete(id)
-    if (saving.has(id) || saveState.value[id] === 'conflict') return
+    if (deleting.value.has(id) || saving.has(id) || saveState.value[id] === 'conflict') return
 
     const changes = pending.get(id)
     const document = documents.value.find((item) => item.id === id)
@@ -145,15 +246,15 @@ export const useDocumentsStore = defineStore('documents', () => {
     try {
       const saved = await executeDocumentFetch(updateDocument(id, document.version, changes))
       const current = documents.value.find((item) => item.id === id)
-      if (current) {
-        current.version = saved.version
-        current.updatedAt = saved.updatedAt
-        current.updatedById = saved.updatedById
-        if (!pending.has(id)) Object.assign(current, saved)
-      }
+      if (!current) return
+      current.version = saved.version
+      current.updatedAt = saved.updatedAt
+      current.updatedById = saved.updatedById
+      if (!pending.has(id)) Object.assign(current, saved)
       saveErrors.value[id] = ''
       saveState.value[id] = pending.has(id) ? 'saving' : 'saved'
     } catch (error) {
+      if (!documents.value.some((item) => item.id === id)) return
       pending.set(id, { ...changes, ...pending.get(id) })
       const conflict = error instanceof ApiError && error.status === 409
       saveState.value[id] = conflict ? 'conflict' : 'error'
@@ -162,6 +263,7 @@ export const useDocumentsStore = defineStore('documents', () => {
         : errorMessage(error)
     } finally {
       saving.delete(id)
+      await refreshMarkers(id)
       if (saveState.value[id] === 'saving' && pending.has(id)) void saveNow(id)
     }
   }
@@ -173,9 +275,10 @@ export const useDocumentsStore = defineStore('documents', () => {
   }
 
   async function reloadOne(id: string) {
-    if (saving.has(id)) return
+    if (deleting.value.has(id) || saving.has(id)) return
     try {
       const document = await executeDocumentFetch(getDocument(id))
+      if (!documents.value.some((item) => item.id === id)) return
       pending.delete(id)
       const timer = timers.get(id)
       if (timer) clearTimeout(timer)
@@ -185,7 +288,9 @@ export const useDocumentsStore = defineStore('documents', () => {
       saveState.value[id] = 'saved'
       return document
     } catch (error) {
-      saveErrors.value[id] = errorMessage(error)
+      if (documents.value.some((item) => item.id === id)) {
+        saveErrors.value[id] = errorMessage(error)
+      }
       return null
     }
   }
@@ -194,6 +299,7 @@ export const useDocumentsStore = defineStore('documents', () => {
     documents,
     loading,
     creating,
+    deleting,
     loadError,
     createError,
     saveState,
@@ -201,6 +307,7 @@ export const useDocumentsStore = defineStore('documents', () => {
     load,
     loadOne,
     create,
+    remove,
     update,
     saveNow,
     retrySave,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 defineOptions({ name: 'DocumentPage' })
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -11,6 +11,15 @@ import {
   Trash2Icon,
 } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { ScanSession } from '@/domain/scan-session'
@@ -25,9 +34,13 @@ import { useScannersStore } from '@/stores/scanners'
 import DocumentEditor from '@/ui/documents/DocumentEditor.vue'
 
 const route = useRoute('document')
+const router = useRouter()
 const store = useDocumentsStore()
 const scannersStore = useScannersStore()
 const document = computed(() => store.documents.find((item) => item.id === route.params.documentId))
+const deleteDialogOpen = ref(false)
+const deleteError = ref('')
+const deletingDocument = computed(() => store.deleting.has(route.params.documentId))
 const title = ref(document.value?.title ?? '')
 const loadingDocument = ref(!document.value)
 const editorKey = ref(0)
@@ -68,6 +81,28 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => void store.saveNow(route.params.documentId))
+
+function setDeleteDialogOpen(open: boolean) {
+  if (deletingDocument.value) return
+  deleteError.value = ''
+  deleteDialogOpen.value = open
+}
+
+async function removeDocument() {
+  const id = route.params.documentId
+  deleteError.value = ''
+  try {
+    if (!(await store.remove(id))) return
+  } catch (error) {
+    deleteError.value = error instanceof Error ? error.message : 'Could not delete the document.'
+    return
+  }
+  deleteDialogOpen.value = false
+  const currentRoute = router.currentRoute.value
+  if (currentRoute.name === 'document' && currentRoute.params.documentId === id) {
+    await router.replace({ name: 'documents' })
+  }
+}
 
 function updateTitle(event: Event) {
   title.value = (event.target as HTMLInputElement).value
@@ -212,6 +247,37 @@ async function deleteCompletedScanSession(session: ScanSession) {
           class="text-xs text-muted-foreground"
           >Saving…</span
         >
+        <Dialog :open="deleteDialogOpen" @update:open="setDeleteDialogOpen">
+          <DialogTrigger as-child>
+            <Button variant="outline" size="sm">
+              <Trash2Icon aria-hidden="true" />
+              Delete document
+            </Button>
+          </DialogTrigger>
+          <DialogContent :show-close-button="false">
+            <DialogHeader>
+              <DialogTitle>Delete document?</DialogTitle>
+              <DialogDescription class="break-words">
+                “{{ document.title }}” and its scan sessions will be permanently deleted.
+              </DialogDescription>
+            </DialogHeader>
+            <p v-if="deleteError" class="text-sm text-destructive" role="alert">
+              {{ deleteError }}
+            </p>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                :disabled="deletingDocument"
+                @click="setDeleteDialogOpen(false)"
+              >
+                Cancel
+              </Button>
+              <Button variant="destructive" :disabled="deletingDocument" @click="removeDocument">
+                {{ deletingDocument ? 'Deleting…' : 'Delete document' }}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
       <div
         v-if="store.saveErrors[document.id]"

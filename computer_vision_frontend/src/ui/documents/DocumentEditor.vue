@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { EditorContent, useEditor, type JSONContent } from '@tiptap/vue-3'
 import Mathematics from '@tiptap/extension-mathematics'
 import { NodeSelection } from '@tiptap/pm/state'
@@ -62,6 +62,27 @@ const editor = useEditor({
   },
   onUpdate: ({ editor }) => emit('update', editor.getJSON()),
   onSelectionUpdate: syncSelectedMarker,
+})
+
+
+watch(() => props.content, (content) => {
+  const current = editor.value
+  if (!current || JSON.stringify(current.getJSON()) === JSON.stringify(content)) return
+  // Apply only the changed range, mapping the existing selection through the update.
+  const next = current.schema.nodeFromJSON(content)
+  const start = current.state.doc.content.findDiffStart(next.content)
+  if (start === null) return
+  const end = current.state.doc.content.findDiffEnd(next.content)
+  if (!end) return
+  const overlap = start - Math.min(end.a, end.b)
+  const oldEnd = end.a + Math.max(0, overlap)
+  const newEnd = end.b + Math.max(0, overlap)
+  const transaction = current.state.tr
+    .replace(start, oldEnd, next.slice(start, newEnd))
+    .setMeta('preventUpdate', true)
+    .setMeta('addToHistory', false)
+  current.view.dispatch(transaction)
+  syncSelectedMarker()
 })
 
 async function insertRecognitionMarker() {

@@ -55,6 +55,10 @@ export function updateDocument(
     .json<PortalDocument>()
 }
 
+export function deleteDocument(id: string) {
+  return useFetch(`/documents/${encodeURIComponent(id)}`, {}, documentFetchOptions).delete()
+}
+
 export function getDocumentMarkers(id: string, scannerApiKey: string) {
   return useFetch(
     `/documents/${encodeURIComponent(id)}/markers`,

@@ -4,6 +4,12 @@ import Content from './ui/layout/AppContent.vue'
 import Sidebar from './ui/layout/AppSidebar.vue'
 import AppBreadcrumbs from './ui/layout/AppBreadcrumbs.vue'
 import { useRoute } from 'vue-router'
+import { onUnmounted } from 'vue'
+import { startServerEvents } from './services/server-events'
+
+const stopServerEvents = startServerEvents()
+onUnmounted(stopServerEvents)
+
 const route = useRoute()
 </script>
 <template>
@@ -15,3 +21,4 @@ const route = useRoute()
     </main>
   </SidebarProvider>
 </template>
+
