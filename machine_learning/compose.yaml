@@ -1,0 +1,26 @@
+name: machine-learning-tools
+
+services:
+  label-studio:
+    image: heartexlabs/label-studio:1.20.0
+    container_name: label-studio
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - label-studio-data:/label-studio/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5)"
+      interval: 15s
+      timeout: 10s
+      start_period: 60s
+      retries: 5
+
+volumes:
+  label-studio-data:
+    external: true
+    name: mydata

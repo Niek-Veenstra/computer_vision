@@ -21,6 +21,27 @@ python -m pip install -e .
 
 De `src`-indeling en package discovery staan ook in `pyproject.toml` (`[tool.setuptools.packages.find]`). Zo zijn imports zoals `from symbol_classifier.dataset import get_dataset` mogelijk na `python -m pip install -e .`. Een map als `src/myapp.egg-info/` is gegenereerde installatiemetadata, geen broncode; setuptools kan die bij een volgende installatie opnieuw aanmaken. De map hoort daarom niet in Git en wordt door `.gitignore` genegeerd.
 
+## Label Studio starten
+
+Vanuit deze projectmap start je Label Studio met:
+
+```powershell
+docker compose up -d
+docker compose ps
+```
+
+Open daarna `http://localhost:8080`. `compose.yaml` gebruikt het bestaande externe
+Docker-volume `mydata` voor de database, uploads en annotaties. Het volume moet al
+bestaan; Compose maakt hiervoor geen lege vervangende opslag aan. De webinterface
+is alleen via localhost bereikbaar. Stop de app met `docker compose down`;
+het externe volume blijft behouden.
+
+De imageversie staat vast op `heartexlabs/label-studio:1.20.0`, de lokaal aangetroffen
+versie. Bij het herstellen is de bestaande lokale image met ID `9644cba2306b`
+voorzien van die versietag. `docker compose logs --tail 50 label-studio` toont de
+recente opstartlogs. Dit Docker-volume is bestaande annotatieopslag; geëxporteerde
+datasets voor het trainingsproject blijven onder `ml_data/` staan.
+
 ## Bestanden en datasets
 
 Alle datasets, bronafbeeldingen, annotaties en gegenereerde uitsneden staan onder `ml_data/`. Modelbestanden en trainingsruns behouden hun bestaande locatie. Voer scripts uit vanuit de projecthoofdmap.
@@ -30,14 +51,14 @@ Alle datasets, bronafbeeldingen, annotaties en gegenereerde uitsneden staan onde
 | `ml_data/source_images/` | Oorspronkelijke afbeeldingen van wiskundige opgaven. |
 | `ml_data/clipped_images/` | Handmatig uitgesneden afbeeldingen. |
 | `ml_data/dataset_yolo/` | YOLO-detectiedataset met `images/train`, `images/val`, bijbehorende `labels/` en `dataset.yaml`. |
-| `ml_data/symbols_and_operators/` | Afbeeldingen en YOLO-annotaties voor de 15 afzonderlijke symboolklassen. |
+| `ml_data/dataset_versions/symbols_and_operators/` | Gedateerde symbooldatasets met bronbeelden, YOLO-annotaties en classifier-uitsneden. |
 | `src/dataset/` | Script voor het maken van uitsneden uit annotaties en scripts voor datasetanalyse. |
 | `src/training/` | Scripts voor handmatig uitsnijden en een willekeurige 80/20 train/validatieverdeling. |
 | `src/yolo/` | Training en inferentie met YOLO. |
 | `src/symbol_classifier/` | CNN-architectuur, datalader, training, inferentie en evaluatie. |
 | `runs/detect/` | Opgeslagen YOLO-trainingsruns, grafieken en gewichten. |
 
-De annotaties zijn tekstbestanden in YOLO-formaat: per object een klasse-index gevolgd door genormaliseerde `x_center y_center breedte hoogte`. `ml_data/dataset_yolo/dataset.yaml` definieert de ene detectieklasse. `ml_data/symbols_and_operators/classes.txt` en `ml_data/symbols_and_operators/notes.json` definiëren de 15 classificatieklassen. `class_mapping.json` bevat de volgorde van de klassemappen die de classifier gebruikt.
+De annotaties zijn tekstbestanden in YOLO-formaat: per object een klasse-index gevolgd door genormaliseerde `x_center y_center breedte hoogte`. `ml_data/dataset_yolo/dataset.yaml` definieert de ene detectieklasse. Elke gedateerde symbooldataset heeft eigen `classes.txt` en `notes.json` met de classificatieklassen. `class_mapping.json` bevat de volgorde van de klassemappen die de classifier gebruikt.
 
 ## YOLO-detector
 
@@ -81,13 +102,59 @@ Hiervoor is een grafische omgeving nodig. De afbeelding en het modelpad zijn in 
 
 ## Eigen CNN-classifier
 
-`src/dataset/util/prepare_classifier_dataset.py` maakt eerst uitsneden uit beide afbeeldingen en hun annotaties in `ml_data/symbols_and_operators/images/` en `ml_data/symbols_and_operators/labels/`. Daarna verdeelt het de uitsneden per klasse met een vaste seed in 80% training en 20% validatie. De uitvoer staat in `ml_data/symbols_and_operators/classifier/train/class_<index>/` en `ml_data/symbols_and_operators/classifier/val/class_<index>/`. De originele YOLO-bestanden blijven intact. De gegenereerde map staat niet in Git. Het voorbereidingsscript stopt als de uitvoermap al bestaat, zodat bestaande uitsneden niet worden overschreven.
+### Rechte papierlijnen verwijderen
+
+In de dashboardtab **Dataset** open je **Dataset transformeren — papierlijnen verwijderen**. Kies een bestaande dataset of upload een Label Studio YOLO-with-images-ZIP. Stel het filter in en controleer voor een bestaande dataset een crop via **Toon filtervoorbeeld** (origineel, bewerkt beeld en masker). **Maak getransformeerde dataset** verwerkt daarna elke PNG-crop in zowel `classifier/train/` als `classifier/val/`, met voortgangsweergave. Het resultaat verschijnt als een nieuwe gedateerde dataset en wordt direct geselecteerd voor bekijken, evalueren en trainen. Een bestaande split wordt exact behouden; bij ZIP-import worden de crops en de split eerst eenmalig gemaakt. De originele dataset blijft intact. Bronpagina's en YOLO-labels worden ongewijzigd meegekopieerd als herkomst; het lijnfilter geldt voor de classifier-crops. Metadata registreert de ouderversie, instellingen en aantallen. Bij fouten wordt geen gedeeltelijke dataset gepubliceerd. Gebruik dezelfde preprocessing bij latere inference als je een model op zulke bewerkte crops traint.
+
+`dataset.util.remove_paper_lines` zoekt lange, vrijwel horizontale of verticale papierlijnen met Canny/Hough, controleert het contrast langs de lijn en vult het masker met OpenCV-inpainting. Donkere penstrepen worden zoveel mogelijk beschermd. De beeldafmetingen blijven gelijk; het script weigert bestaande bestanden te overschrijven.
 
 ```powershell
-python -m dataset.util.prepare_classifier_dataset
+python -m dataset.util.remove_paper_lines ml_data/processed/zero_original_example.png --output ml_data/processed/voorbeeld_zonder_lijnen.png --mask-output ml_data/processed/voorbeeld_lijnmasker.png
 ```
 
-De huidige annotaties leveren 808 trainingsuitsneden en 202 validatie-uitsneden op. Alle 15 klassen hebben voorbeelden in beide sets. Uitsneden uit dezelfde bronafbeelding kunnen wel in beide sets terechtkomen; validatiescores meten daardoor niet betrouwbaar hoe het model op volledig nieuwe bronafbeeldingen presteert. Het oudere script `src/dataset/util/crop_from_labelstudio.py` maakt een andere, ongesplitste map (`ml_data/new_symbols_operators_dataset/`). **Let op:** dat script verwijdert zijn uitvoermap eerst als die al bestaat.
+Wit in het masker geeft aan welke pixels worden aangepast. `--min-length` bepaalt welk deel van de beeldbreedte/-hoogte een lijn moet beslaan (standaard 0,65); `--max-angle` is de toegestane afwijking van horizontaal/verticaal (10 graden). `--line-width` is de verwijderband in pixels (7); pas deze aan de resolutie aan. `--ink-contrast` beschermt pixels die zoveel donkerder zijn dan hun lokale achtergrond (100; lager beschermt meer). Rechte tekens zoals `-`, `/`, `=` en `1` kunnen op papierlijnen lijken, vooral in kleine crops. Inspecteer daarom het resultaat en masker. Voor verwerking van een hele dataset is detectie op de volledige bronpagina doorgaans veiliger dan op losse tekens. Dit filter wordt niet automatisch toegepast bij training of inference; bestaande datasets en modellen blijven ongewijzigd.
+
+`src/dataset/util/prepare_classifier_dataset.py` maakt uitsneden uit `images/` en `labels/` van een gedateerde dataset. Daarna verdeelt het de uitsneden per klasse met een vaste seed in 80% training en 20% validatie, onder `classifier/train/class_<index>/` en `classifier/val/class_<index>/`. De originele YOLO-bestanden blijven intact. De versiemappen staan niet in Git. Het script weigert bestaande uitvoer te overschrijven. Nieuwe exports krijgen automatisch crops via de importfunctie; voor aparte uitvoer kun je `--dataset-version` en `--output` gebruiken.
+
+```powershell
+python -m dataset.util.prepare_classifier_dataset --help
+```
+
+De Label Studio-export `project-1-at-2026-11-19-17-01-edcfcc96.zip` bevat drie bronafbeeldingen en 1.040 annotaties, met dezelfde volgorde van de 15 klassen als voorheen. Deze levert 832 trainingsuitsneden en 208 validatie-uitsneden op. De vorige dataset, inclusief de oude 808/202-split, is lokaal bewaard onder `ml_data/backups/symbols_and_operators_before_20261119_1701/` (niet in Git). Eerder gerapporteerde scores op 202 validatiebeelden horen bij die oude split en zijn niet rechtstreeks vergelijkbaar met de nieuwe split. Alle 15 klassen hebben voorbeelden in beide sets. Uitsneden uit dezelfde bronafbeelding kunnen wel in beide sets terechtkomen; validatiescores meten daardoor niet betrouwbaar hoe het model op volledig nieuwe bronafbeeldingen presteert. Het oudere `crop_from_labelstudio.py` leest ook een gedateerde versie en maakt ongesplitste crops onder `legacy_crops/` van die versie, of een expliciete `--output`; bestaande uitvoer wordt niet verwijderd.
+
+De gedateerde datasets staan onder `ml_data/dataset_versions/symbols_and_operators/` (niet in Git):
+
+| Versie | Bronfoto's | Annotaties | Train | Validatie |
+| --- | ---: | ---: | ---: | ---: |
+| `20251201-2023/` | 2 | 1.010 | 808 | 202 |
+| `20261119-1701/` | 3 | 1.040 | 832 | 208 |
+| `20261119-1949/` | 3 | 1.139 | 911 | 228 |
+
+Het dashboard biedt uitsluitend complete gedateerde datasets aan, van nieuw naar oud. De nieuwste versie is standaard geselecteerd. **Dataset voor evaluatie**, **Dataset bekijken** en **Dataset voor training** zijn onafhankelijke keuzes; een modelrun bepaalt de dataset niet. Evaluatie, fouten, resizevergelijking, inference-voorbeeldmappen, end-to-end en CNN-hoekexperimenten volgen de gekozen evaluatiedataset. Labels worden afgeleid van de mapnaam (`YYYYMMDD-HHMM`), zonder een lijst met versienamen in de code. De trainingskeuze levert zowel de trainings- als validatiebeelden voor die run. `metadata.json` en `status.json` registreren de versie, het absolute datasetpad en een SHA-256-vingerafdruk van de klassen en crops; metadata bevat ook de aantallen per klasse en split.
+
+Voor de oudste dataset is de oorspronkelijke exportdatum onbekend. `20251201-2023` verwijst naar de eerste Git-registratie (commit `e20b7c5`), zoals vastgelegd in `dataset_version.json`. Oude versienamen in bestaande runrecords worden via de metadata naar het datumlabel vertaald; de runrecords zelf blijven behouden.
+
+In **Dataset → Dataset toevoegen** kun je een **YOLO with Images**-ZIP via de bestandskiezer uploaden. Via **Lokale map of ZIP** kun je ook het pad naar een ZIP of een uitgepakte exportmap met `images/`, `labels/` en `classes.txt` plakken. Klik **Importeer dataset**: de bestanden worden automatisch naar een nieuwe gedateerde projectmap gekopieerd en de crops worden gemaakt. De nieuwe versie wordt daarna direct geselecteerd voor bekijken, evalueren en trainen. Dit werkt ook als er nog geen datasets zijn. Importeren van dezelfde inhoud maakt altijd een nieuwe versie.
+
+De importer ondersteunt zowel klassieke YOLO-boxregels (`klasse x_center y_center breedte hoogte`) als YOLO-polygonen/vierhoeken (`klasse x1 y1 x2 y2 ...`; onder andere 9 velden voor 4 hoekpunten). Voor polygonen wordt de omsluitende, asgerichte bounding box gebruikt om crops te maken; `labels/` wordt daarmee genormaliseerd naar het vijfveldenformaat voor de bestaande detectie- en evaluatiecode. De originele annotatiebestanden blijven byte-identiek onder `original_labels/` bewaard en worden ook bij datasettransformaties meegenomen. `dataset_version.json` registreert het bronformaat en de conversie. Ongeldige annotaties geven nu een melding met bestandsnaam en regelnummer.
+
+Via de commandoregel kan dezelfde import met:
+
+```powershell
+python -m dataset.util.import_symbol_dataset "C:\pad\naar\project-1-at-YYYY-MM-DD-HH-MM-export.zip"
+```
+
+Elke import maakt onder `ml_data/dataset_versions/symbols_and_operators/` een eigen map `YYYYMMDD-HHMMSS-microseconden`, gebaseerd op het lokale importtijdstip. Er is geen SHA-controle die een import tegenhoudt of verbergt. De exportdatum uit de ZIP-bestandsnaam blijft apart bewaard in `dataset_version.json`, samen met het bronbestand, importtijdstip en splitinstellingen. Bij een andere bestandsnaam kan de exportdatum expliciet met `--exported-at YYYY-MM-DDTHH:MM` worden opgegeven, maar dit is niet verplicht. Bestaande versies worden niet overschreven. Het dashboard ontdekt de versie bij verversen en sorteert op importtijdstip, met de datum uit oudere mappen als terugval. De splits worden per import opnieuw gemaakt en zijn dus geen vaste, onafhankelijke vergelijkingsset voor modellen die op andere versies zijn getraind.
+
+Imports en transformaties bouwen hun uitvoer in een verborgen zustermap die de toegangsrechten van de datasetroot erft. Pas na succesvolle validatie wordt die map atomair gepubliceerd. Een private `TemporaryDirectory` mag niet rechtstreeks als dataset worden verplaatst: op Windows kunnen de beperkte tijdelijke-maprechten dan het dashboardaccount buitensluiten, waardoor een complete dataset niet in de lijst verschijnt.
+
+In **Dataset** kun je de geselecteerde versie verwijderen via **Dataset verwijderen**. Na het aanvinken van de bevestiging verwijdert **Verwijder deze dataset** uitsluitend die versiemap met bronbeelden, annotaties en crops. Getrainde modellen blijven behouden. Het dashboard weigert verwijdering buiten de versiemap en blokkeert verwijderen wanneer een training de dataset nog gebruikt.
+
+Onder **Dataset bekijken** kun je een **Datasetnaam** invoeren en opslaan. Die naam wordt als `display_name` in de versiemetadata bewaard en verschijnt naast de datum in alle datasetkeuzelijsten. De gedateerde mapnaam, dataset-ID, sortering en bestaande modelverwijzingen blijven gelijk. Een lege naam herstelt alleen het datumlabel. Een nieuwe getransformeerde dataset neemt deze vrije naam niet automatisch over.
+
+Onder **Alle datasets verwijderen** kun je alle gedateerde versiemappen tegelijk verwijderen na een aparte bevestiging. Alle doelmappen en lopende trainingen worden gecontroleerd voordat de eerste map wordt verwijderd. Modelruns, andere ML-datasets en importmappen blijven behouden. Daarna toont het dashboard het importformulier om opnieuw een dataset toe te voegen.
+
+Elke versie bevat de bronafbeeldingen, YOLO-labels, klasseninformatie en `classifier/train`- en `classifier/val`-uitsneden. Bij het hernoemen van de oude snapshots zijn de splits exact behouden. De losse ongedateerde map is verwijderd nadat alle 1.048 bestanden byte-voor-byte in `20261119-1701` waren teruggevonden. Alle classifier-, analyse- en crop-tools gebruiken nu gedateerde versies. Losse CLI-tools kiezen standaard de nieuwste import; met `--dataset-version` kun je een specifieke versie kiezen. Expliciete datasetpaden voor experimenten blijven ondersteund. Let op: 154 beelden uit de validatieset van `20261119-1701` zaten in de trainingsset van `20251201-2023`; gebruik die score van een op de oudste versie getraind model niet als onafhankelijke validatiescore.
 
 Het CNN gebruikt RGB-afbeeldingen van 128 × 128 pixels, batchgrootte 32 en maximaal 25 epochs. Het berekent klassegewichten en gebruikt early stopping, een checkpoint en een lagere leersnelheid bij stagnerende validatie. De scripts schakelen CUDA voor dit model uit.
 
@@ -100,7 +167,7 @@ python -m symbol_classifier.own_train
 Dit schrijft `class_mapping.json`, `symbol_classifier.keras` (beste checkpoint) en `symbol_classifier_final.keras`. De `.keras`-bestanden worden lokaal opgeslagen en door Git genegeerd. Voor inferentie geef je een uitsnede als argument mee:
 
 ```powershell
-python -m symbol_classifier.own_inference ml_data/symbols_and_operators/classifier/val/class_5/b4b8af9d-IMG_2129_101.png
+python -m symbol_classifier.own_inference ml_data/dataset_versions/symbols_and_operators/20261119-1701/classifier/val/class_5/b4b8af9d-IMG_2129_101.png
 ```
 
 Evaluatie met `python -m symbol_classifier.assess` vereist ook `symbol_classifier_final.keras`. Het script schrijft `confusion_matrix.png` en toont een grafiek.
@@ -122,7 +189,7 @@ Het dashboard staat op `http://localhost:8501`. Gebruik eventueel
 execution policy scripts blokkeert. Vanuit Git Bash werken dezelfde acties met
 `bash dashboard.sh start` (of `stop`, `restart`, `status`, `logs`).
 
-Het Streamlit-dashboard evalueert een geselecteerd model en toont accuracy, balanced accuracy, macro-F1, precision en recall per klasse, normaliseerbare confusion matrices voor training en validatie, de verkeerd geclassificeerde afbeeldingen en inference op een uitsnede. De modelselector bovenaan bestuurt zowel de getoonde resultaten als inference. De dataset-tab toont de klassebalans als cirkeldiagram en tabel voor de trainingsset, validatieset of beide samen. In **Resize vergelijking** kun je twee train- of validatiebeelden selecteren, ze met de modelresize of een alternatieve interpolatiemethode naar `128×128` schalen en daarna een versterkte diff, rood-cyaan-overlay en gelijkenismaten bekijken. De tab **Training runs** toont de verhouding tussen het aantal gebruikte trainingsafbeeldingen en de gemiddelde validatie-accuracy over de seeds. In de inference-tab kun je direct uit relevante projectmappen kiezen of zelf een bestand uploaden:
+Het Streamlit-dashboard evalueert een geselecteerd model en toont accuracy, balanced accuracy, macro-F1, precision en recall per klasse, normaliseerbare confusion matrices voor training en validatie, de verkeerd geclassificeerde afbeeldingen en inference op een uitsnede. De modelselector bovenaan bestuurt zowel de getoonde resultaten als inference. De dataset-tab toont de klassebalans als cirkeldiagram en tabel voor de trainingsset, validatieset of beide samen. In **Resize vergelijking** kun je twee train- of validatiebeelden selecteren, ze met de modelresize of een alternatieve interpolatiemethode naar `128×128` schalen en daarna een versterkte diff, rood-cyaan-overlay en gelijkenismaten bekijken. De modelstandaard gebruikt exact dezelfde TensorFlow-bilinearresize met RGB float32-pixels in `[0,255]` als de datalader, zonder antialiasing of behoud van verhouding. Pillow-interpolaties staan apart als vergelijkingsproef. Alleen de beeldweergave wordt naar 8 bit afgerond; modelinvoer en vergelijkingsberekeningen behouden de fractionele pixels. **Voorspel A en B na resize** toont de top drie modelscores met de gekozen resize. **Toon ook resize met behoud van verhouding** toont een apart vormvoorbeeld met papierkleur als opvulling; het model is niet op die alternatieve resize getraind. Dashboard-inference, end-to-end-classificatie, CLI-inference en CNN-hoekexperimenten delen dezelfde `input_preprocessing.classifier_input`-functie. De bestaande trainingsresize en modelgewichten zijn niet gewijzigd. De tab **Training runs** toont de verhouding tussen het aantal gebruikte trainingsafbeeldingen en de gemiddelde validatie-accuracy over de seeds. In de inference-tab kun je direct uit relevante projectmappen kiezen of zelf een bestand uploaden:
 
 ```powershell
 python -m streamlit run src/symbol_classifier/dashboard.py
@@ -136,6 +203,8 @@ crops en end-to-end precision, recall en F1. De visualisatie onderscheidt volled
 correcte symbolen, verkeerde classificaties, gemiste annotaties en extra detecties.
 De huidige end-to-end-validatieset bevat maar één bronpagina en is daarom nog geen
 onafhankelijke test van generalisatie.
+
+In **Resize vergelijking** hebben A en B elk een eigen checkbox **Alleen fout voorspelde beelden**. Iedere checkbox filtert alleen die kolom op fouten van het geselecteerde model in het gekozen datasetdeel (training of validatie). Klassen zonder fouten verdwijnen alleen uit de gefilterde kolom. Uitgevinkt kun je alle beelden kiezen, inclusief goed voorspelde voorbeelden. Ieder beeld toont `werkelijk → voorspeld`, zodat je een fout met een goed voorbeeld kunt vergelijken. De foutselectie gebruikt de standaard modelresize; alternatieve interpolatie verandert de selectie niet.
 
 In de tab **Model trainen** kies je `build_cnn()` (CNN v1) of `build_cnn_v2()` (CNN v2), het maximale aantal epochs, de seed, de batchgrootte en de learning rate. De standaard learning rate is `0.001`. De gekozen waarde initialiseert de Adam-optimizer en wordt in de metadata en status van de run opgeslagen. De training draait als een apart lokaal Python-proces, zodat het dashboard bruikbaar blijft. Met **Status vernieuwen** zie je de actuele epoch, validatie-accuracy en trainingslog. Een actieve dashboardtraining kan na bevestiging met **Stop training** direct worden beëindigd. Reeds geschreven checkpoints, historie en logs blijven dan in de runmap staan en de status wordt `stopped`. Na een normaal voltooide training verschijnt de run in de modelselector bovenaan.
 
@@ -165,6 +234,46 @@ Nieuwe trainingen schrijven daarnaast `history.csv` en TensorBoard-logs onder `r
 python -m tensorboard.main --logdir runs
 ```
 
+### Gevoeligheid voor rotatie en perspectief
+
+De tab **Rotatie & perspectief** test het bovenaan geselecteerde CNN-model op de
+bestaande validatie-uitsneden. Voor YOLO kies je apart een lokale detectorrun;
+die wordt op de oorspronkelijke YOLO-validatiesplit getest. Er wordt niets
+getraind en er worden geen modellen of datasetbestanden overschreven.
+
+Bekijk eerst de voorspelling voor een voorbeeld, of start **Volledig hoekexperiment
+uitvoeren**. Elke proef verandert één factor: rotatie (±5, 10, 20, 30 graden),
+perspectief links/rechts of boven/onder (±0,1 en 0,2), schaal (0,8 en 1,2),
+verplaatsing (±10%) of shear (±5 en 10 graden). Er wordt niet gespiegeld.
+Perspectiefwaarden zijn fracties van de beeldafmetingen, geen fysieke camerahoeken.
+Het canvas wordt zo nodig uitgebreid met lichtgrijs om afsnijden te vermijden.
+Dat kan ook de effectieve schaal na modelresize veranderen.
+
+CNN-resultaten bevatten accuracy, balanced accuracy, macro-F1, metrics per klasse,
+confusion matrices en aantallen veranderde, verloren en gewonnen correcte voorspellingen.
+Ook `6 → 0` en `4 → 0` worden afzonderlijk geteld. De CNN-invoer blijft RGB float32,
+bilineair geschaald naar 128×128 zonder extra normalisatie. YOLO-resultaten bevatten
+precision, recall, F1 en gemiddelde IoU van gematchte boxes bij de gekozen drempels.
+Dit is geen mAP- of maskerevaluatie.
+
+Rapporten staan onder `runs/robustness/<tijdstip-id>/` en zijn te downloaden als CSV
+en JSON, met modelidentiteit, modelchecksum, bronchecksums, instellingen en voorspellingen.
+Met **Laatste overeenkomende rapport tonen** laad je een eerder experiment, ook na
+een herstart van het dashboard; model- en bronchecksums moeten nog overeenkomen.
+Na wijzigen van model of instellingen worden oude resultaten niet als actueel getoond.
+De CLI ondersteunt hetzelfde experiment:
+
+```powershell
+python -m symbol_classifier.experiments.robustness --mode classifier --model runs/models/cnn_v1/20261102-155747-759022/final.keras
+python -m symbol_classifier.experiments.robustness --mode detector --model runs/detect/symbol-detector-augmented-20261118-01/weights/best.pt
+```
+
+Standaard test de CLI rotatie en beide perspectiefrichtingen. Met `--kinds` kies je
+bijvoorbeeld `rotation shear scale`; `--dataset` kiest een andere validatiemap met
+dezelfde indeling. Dit meet gevoeligheid op bestaande bronnen. Of trainen met
+augmentation helpt, vereist een aparte training en vergelijking op een vaste
+testset met onafhankelijke camerafoto's.
+
 ### Learning-curve-experiment
 
 Het learning-curve-experiment traint steeds een nieuw model op 25%, 50%, 75% en 100% van de trainingsset. Het gebruikt standaard drie seeds en houdt de volledige validatieset voor iedere run gelijk. De selectie gebeurt per klasse en is binnen iedere seed genest: de kleinere subset maakt steeds deel uit van de grotere subset. Daardoor meet het experiment vooral het effect van de totale hoeveelheid trainingsdata terwijl de klasseverhouding ongeveer gelijk blijft.
@@ -185,7 +294,7 @@ De resultaten komen in `runs/learning_curve/<tijdstip>/`. `results.csv` bevat de
 
 De tab **Training runs** van het dashboard leest automatisch het nieuwste resultaatbestand. Hij groepeert de seeds per hoeveelheid trainingsdata en toont het gemiddelde met één standaardafwijking. De huidige train- en validatie-uitsneden komen wel uit dezelfde twee bronafbeeldingen. Het experiment meet daardoor interne verbetering op deze afbeeldingen en nog geen generalisatie naar nieuw handschrift of nieuwe foto’s.
 
-De klasseverdeling van de actuele trainingsdataset (`ml_data/symbols_and_operators/classifier/`) kun je vanuit de projecthoofdmap zo bekijken:
+De klasseverdeling van de nieuwste geïmporteerde dataset kun je vanuit de projecthoofdmap zo bekijken (of kies een datum met `--dataset-version`):
 
 ```powershell
 python -m dataset.analysis.class_distribution
@@ -206,6 +315,17 @@ Een logisch eerste experiment combineert ongeveer 10% extra ruimte rond ieder be
 `dataset.analysis.duplicate_detection` en `dataset.analysis.image_sizes_aspect_ratios` gebruiken nog de oudere, ongesplitste map `ml_data/new_symbols_operators_dataset/` als invoer.
 
 ## Logboek
+
+### 2026-11-19 – Gevoeligheid voor rotatie en perspectief meten
+
+Een gepaard hoekexperiment is toegevoegd aan het dashboard en als CLI. De eerste
+CNN-proef gebruikt `cnn_v1`, run `20261102-155747-759022`, op 202 validatiebeelden.
+Accuracy is 91,1% op de originelen, 82,2% bij -10° en 85,1% bij +10°. Bij ±20°
+daalt accuracy tot 65,8–68,3%. Dit betreft dit specifieke runmodel, niet de historische
+baseline `symbol_classifier_final.keras`. De volledige proef bewaart ook macro-F1,
+balanced accuracy, klassemetrics en veranderde voorspellingen. Deze gevoeligheid
+maakt rotatieaugmentation een zinvol vervolgexperiment, maar bewijst nog niet dat
+training ermee de praktijkresultaten verbetert. Er is geen nieuwe training gestart.
 
 ### 2026-11-16 – Symboolherkenning in de praktijk
 

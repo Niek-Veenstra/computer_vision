@@ -13,15 +13,24 @@ from datetime import datetime
 from pathlib import Path
 
 os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
+# Streamlit adds this script's directory first; keep the project package root
+# ahead of it so dataset/ is not shadowed by symbol_classifier/dataset.py.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import keras
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
 from keras.utils import image_dataset_from_directory
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 from symbol_classifier import MODEL_BUILDERS, MODEL_LABELS
+from symbol_classifier.model_catalog_dashboard import render_model_catalog
+from symbol_classifier.input_preprocessing import classifier_input
+from symbol_classifier.dataset_import_dashboard import render_dataset_import
+from symbol_classifier.dataset_transform_dashboard import render_dataset_transformation
+from symbol_classifier.dataset_versions import available_training_datasets, dataset_details, dataset_version_label, recorded_dataset_label, delete_dataset_version, dataset_versions_to_delete, delete_all_dataset_versions, set_dataset_display_name
+from symbol_classifier.robustness_dashboard import render_robustness
 from symbol_classifier.end_to_end import (
     match_detections,
     pipeline_metrics,
@@ -30,24 +39,16 @@ from symbol_classifier.end_to_end import (
 
 
 MODEL_PATH = Path("symbol_classifier_final.keras")
-DATA_DIR = Path("ml_data/symbols_and_operators/classifier")
-CLASS_FILE = Path("ml_data/symbols_and_operators/classes.txt")
 LEARNING_CURVE_DIR = Path("runs/learning_curve")
 MODEL_RUNS_DIR = Path("runs/models")
 DETECTOR_RUNS_DIR = Path("runs/detect")
-PIPELINE_DATA_DIR = Path("ml_data/symbols_and_operators")
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 IMAGE_SIZE = (128, 128)
 BATCH_SIZE = 32
-PROJECT_IMAGE_DIRS = {
-    "Uitgesneden symbolen": Path("ml_data/clipped_images"),
-    "Validatieset": DATA_DIR / "val",
-    "Trainingsset": DATA_DIR / "train",
-    "Bronafbeeldingen": Path("ml_data/source_images"),
-}
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp"}
 RESIZE_FILTERS = {
-    "Bilinear — modelstandaard": Image.Resampling.BILINEAR,
+    "Bilinear — modelstandaard (TensorFlow)": None,
+    "Bilinear — Pillow (vergelijking)": Image.Resampling.BILINEAR,
     "Nearest neighbour": Image.Resampling.NEAREST,
     "Bicubic": Image.Resampling.BICUBIC,
     "Lanczos": Image.Resampling.LANCZOS,
@@ -124,7 +125,10 @@ def start_training_process(
     seed: int,
     batch_size: int,
     learning_rate: float,
+    data_dir: Path,
+    dataset_version: str,
 ) -> tuple[Path, int]:
+    dataset_details(data_dir)
     run_id = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     architecture_dir = MODEL_RUNS_DIR / model_name
     architecture_dir.mkdir(parents=True, exist_ok=True)
@@ -144,6 +148,10 @@ def start_training_process(
         str(batch_size),
         "--learning-rate",
         str(learning_rate),
+        "--data-dir",
+        str(data_dir.resolve()),
+        "--dataset-version",
+        dataset_version,
         "--run-dir",
         str(run_dir.resolve()),
     ]
@@ -171,6 +179,7 @@ def training_status_rows(statuses: list[tuple[Path, dict]]) -> list[dict]:
             {
                 "Model": status.get("model_label", status.get("model_name", "?")),
                 "Run": status.get("run_id", "?"),
+                "Dataset": recorded_dataset_label(status.get("dataset_version", "Niet vastgelegd")),
                 "Status": status.get("state", "unknown"),
                 "Epoch": status.get("current_epoch", 0),
                 "Max epochs": status.get("epochs", 0),
@@ -293,8 +302,8 @@ def evaluate_model(
     model_path: str,
     data_dir: str,
     split: str,
-    _model_timestamp: int,
-    _dataset_signature: tuple[tuple[str, int], ...],
+    model_timestamp: int,
+    dataset_signature: tuple[tuple[str, int], ...],
 ) -> dict:
     model = keras.models.load_model(model_path)
     dataset = image_dataset_from_directory(
@@ -340,12 +349,12 @@ def evaluate_model(
 
 
 @st.cache_resource
-def load_inference_model(model_path: str, _model_timestamp: int):
+def load_inference_model(model_path: str, model_timestamp: int):
     return keras.models.load_model(model_path)
 
 
 @st.cache_resource
-def load_detector_model(model_path: str, _model_timestamp: int):
+def load_detector_model(model_path: str, model_timestamp: int):
     from ultralytics import YOLO
 
     return YOLO(model_path)
@@ -361,13 +370,13 @@ def evaluate_pipeline(
     confidence_threshold: float,
     iou_threshold: float,
     detector_image_size: int,
-    _detector_timestamp: int,
-    _classifier_timestamp: int,
-    _image_timestamp: int,
-    _label_timestamp: int,
+    detector_timestamp: int,
+    classifier_timestamp: int,
+    image_timestamp: int,
+    label_timestamp: int,
 ) -> dict:
     image = load_rgb_image(Path(image_path))
-    detector = load_detector_model(detector_path, _detector_timestamp)
+    detector = load_detector_model(detector_path, detector_timestamp)
     detector_result = detector.predict(
         source=np.asarray(image),
         conf=confidence_threshold,
@@ -382,7 +391,7 @@ def evaluate_pipeline(
         predicted_boxes = detector_result.boxes.xyxy.cpu().numpy().astype(np.float32)
         predicted_confidences = detector_result.boxes.conf.cpu().numpy().astype(np.float32)
 
-    classifier = load_inference_model(classifier_path, _classifier_timestamp)
+    classifier = load_inference_model(classifier_path, classifier_timestamp)
     classifier_probabilities = np.empty(
         (0, len(classifier_class_names)), dtype=np.float32
     )
@@ -395,8 +404,7 @@ def evaluate_pipeline(
                 min(image.width, int(np.ceil(right))),
                 min(image.height, int(np.ceil(bottom))),
             )
-            crop = image.crop(crop_box).resize(IMAGE_SIZE, Image.Resampling.BILINEAR)
-            crops.append(np.asarray(crop, dtype=np.float32))
+            crops.append(classifier_input(image.crop(crop_box), IMAGE_SIZE))
         classifier_probabilities = classifier.predict(
             np.stack(crops), batch_size=BATCH_SIZE, verbose=0
         )
@@ -540,8 +548,9 @@ def load_rgb_image(path: Path) -> Image.Image:
         return source_image.convert("RGB")
 
 
-def image_contrast(image: Image.Image) -> tuple[np.ndarray, float]:
-    grayscale = np.asarray(image.convert("L"), dtype=np.float32)
+def image_contrast(image: Image.Image | np.ndarray) -> tuple[np.ndarray, float]:
+    pixels = np.asarray(image, dtype=np.float32)
+    grayscale = pixels @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
     border = np.concatenate(
         (grayscale[0, :], grayscale[-1, :], grayscale[:, 0], grayscale[:, -1])
     )
@@ -552,17 +561,22 @@ def image_contrast(image: Image.Image) -> tuple[np.ndarray, float]:
 def resize_comparison(
     first_image: Image.Image,
     second_image: Image.Image,
-    resize_filter: Image.Resampling,
+    resize_filter: Image.Resampling | None,
     difference_strength: float,
 ) -> dict:
-    resized_first = first_image.resize(IMAGE_SIZE, resample=resize_filter)
-    resized_second = second_image.resize(IMAGE_SIZE, resample=resize_filter)
-    first_pixels = np.asarray(resized_first, dtype=np.float32)
-    second_pixels = np.asarray(resized_second, dtype=np.float32)
+    if resize_filter is None:
+        first_pixels = classifier_input(first_image, IMAGE_SIZE)
+        second_pixels = classifier_input(second_image, IMAGE_SIZE)
+    else:
+        first_pixels = np.asarray(first_image.resize(IMAGE_SIZE, resample=resize_filter), dtype=np.float32)
+        second_pixels = np.asarray(second_image.resize(IMAGE_SIZE, resample=resize_filter), dtype=np.float32)
+    # Quantize only for display, never before inference or numerical comparison.
+    resized_first = Image.fromarray(np.clip(np.rint(first_pixels), 0, 255).astype(np.uint8))
+    resized_second = Image.fromarray(np.clip(np.rint(second_pixels), 0, 255).astype(np.uint8))
     absolute_difference = np.abs(first_pixels - second_pixels)
 
-    first_contrast, first_background = image_contrast(resized_first)
-    second_contrast, second_background = image_contrast(resized_second)
+    first_contrast, first_background = image_contrast(first_pixels)
+    second_contrast, second_background = image_contrast(second_pixels)
     contrast_difference = np.abs(first_contrast - second_contrast)
     difference_image = Image.fromarray(
         np.uint8(np.clip(contrast_difference * difference_strength * 255.0, 0, 255))
@@ -588,6 +602,8 @@ def resize_comparison(
     return {
         "resized_first": resized_first,
         "resized_second": resized_second,
+        "first_pixels": first_pixels,
+        "second_pixels": second_pixels,
         "difference_image": difference_image,
         "overlay_image": overlay_image,
         "mean_absolute_difference": float(absolute_difference.mean() / 255.0),
@@ -756,16 +772,42 @@ def learning_curve_summary(rows: list[dict]) -> list[dict]:
 def main() -> None:
     st.set_page_config(page_title="Classifierprestaties", page_icon="📊", layout="wide")
     st.title("Performance of the symbol classifier")
-    st.caption("Evaluatie op ml_data/symbols_and_operators/classifier/val")
-
-    missing = [
-        str(path)
-        for path in (DATA_DIR / "train", DATA_DIR / "val", CLASS_FILE)
-        if not path.exists()
-    ]
-    if missing:
-        st.error("Ontbrekende bestanden: " + ", ".join(missing))
+    pending_dataset = st.session_state.pop("pending_imported_dataset", None)
+    if pending_dataset:
+        for key in ("evaluation_dataset", "browsing_dataset_version", "training_dataset_version"):
+            st.session_state[key] = pending_dataset
+    imported_message = st.session_state.pop("dataset_imported_message", None)
+    if imported_message:
+        st.success(imported_message)
+    dataset_message = st.session_state.pop("dataset_deleted_message", None)
+    if dataset_message:
+        st.success(dataset_message)
+    renamed_message = st.session_state.pop("dataset_renamed_message", None)
+    if renamed_message:
+        st.success(renamed_message)
+    datasets = available_training_datasets()
+    if not datasets:
+        st.info("Voeg je eerste dataset toe.")
+        render_dataset_import()
         st.stop()
+    if st.session_state.get("evaluation_dataset") not in (None, *datasets):
+        st.session_state.pop("evaluation_dataset")
+    evaluation_dataset_version = st.selectbox(
+        "Dataset voor evaluatie",
+        tuple(datasets),
+        format_func=dataset_version_label,
+        key="evaluation_dataset",
+    )
+    data_dir = datasets[evaluation_dataset_version]
+    class_file = data_dir.parent / "classes.txt"
+    pipeline_data_dir = data_dir.parent
+    project_image_dirs = {
+        "Uitgesneden symbolen": Path("ml_data/clipped_images"),
+        "Validatieset": data_dir / "val",
+        "Trainingsset": data_dir / "train",
+        "Bronafbeeldingen": pipeline_data_dir / "images",
+    }
+    st.caption(f"Evaluatie op {data_dir / 'val'}")
 
     trained_models = available_trained_models()
     if st.session_state.get("evaluation_model") not in (None, *trained_models):
@@ -776,8 +818,8 @@ def main() -> None:
     stopped_message = st.session_state.pop("training_stopped_message", None)
     if stopped_message:
         st.warning(stopped_message)
-    symbols = CLASS_FILE.read_text(encoding="utf-8").splitlines()
-    class_names = sorted(path.name for path in (DATA_DIR / "val").iterdir() if path.is_dir())
+    symbols = class_file.read_text(encoding="utf-8").splitlines()
+    class_names = sorted(path.name for path in (data_dir / "val").iterdir() if path.is_dir())
     display_labels = [symbol_for(folder, symbols) for folder in class_names]
     if trained_models:
         selected_model_key = st.selectbox(
@@ -794,6 +836,10 @@ def main() -> None:
         selected_metadata = selected_model.get("metadata", {})
         if selected_metadata:
             st.caption(
+                f"Getraind op: {recorded_dataset_label(selected_metadata.get('dataset_version', 'niet vastgelegd'))} · "
+                f"Evaluatie op: {dataset_version_label(evaluation_dataset_version)}."
+            )
+            st.caption(
                 f"Seed {selected_metadata.get('seed', '?')} · "
                 f"maximaal {selected_metadata.get('epochs', '?')} epochs · "
                 f"learning rate {selected_metadata.get('learning_rate', '?')} · "
@@ -802,17 +848,17 @@ def main() -> None:
 
         validation_results = evaluate_model(
             str(selected_model_path),
-            str(DATA_DIR),
+            str(data_dir),
             "val",
             selected_model_path.stat().st_mtime_ns,
-            dataset_signature(DATA_DIR / "val"),
+            dataset_signature(data_dir / "val"),
         )
         training_results = evaluate_model(
             str(selected_model_path),
-            str(DATA_DIR),
+            str(data_dir),
             "train",
             selected_model_path.stat().st_mtime_ns,
-            dataset_signature(DATA_DIR / "train"),
+            dataset_signature(data_dir / "train"),
         )
         display_labels = [symbol_for(folder, symbols) for folder in validation_results["class_names"]]
 
@@ -834,7 +880,9 @@ def main() -> None:
         pipeline_tab,
         dataset_tab,
         resize_comparison_tab,
+        robustness_tab,
         model_training_tab,
+        model_catalog_tab,
         learning_curve_tab,
     ) = st.tabs(
         [
@@ -845,7 +893,9 @@ def main() -> None:
             "End-to-end",
             "Dataset",
             "Resize vergelijking",
+            "Rotatie & perspectief",
             "Model trainen",
+            "Modellen en modelmutaties",
             "Training runs",
         ]
     )
@@ -895,10 +945,31 @@ def main() -> None:
                 f"{len(errors)} van de {len(validation_results['actual'])} "
                 "validatiebeelden zijn verkeerd geclassificeerd."
             )
-            if len(errors):
+            filter_columns = st.columns(2)
+            actual_filter = filter_columns[0].selectbox(
+                "Werkelijke klasse",
+                [None, *range(len(display_labels))],
+                format_func=lambda index: "Alle klassen" if index is None else display_labels[index],
+                key="error_actual_class",
+                help="Toon fouten bij beelden die werkelijk tot deze klasse behoren.",
+            )
+            predicted_filter = filter_columns[1].selectbox(
+                "Voorspelde klasse",
+                [None, *range(len(display_labels))],
+                format_func=lambda index: "Alle klassen" if index is None else display_labels[index],
+                key="error_predicted_class",
+                help="Toon fouten waarbij het model deze klasse heeft voorspeld.",
+            )
+            filtered_errors = errors
+            if actual_filter is not None:
+                filtered_errors = filtered_errors[validation_results["actual"][filtered_errors] == actual_filter]
+            if predicted_filter is not None:
+                filtered_errors = filtered_errors[validation_results["predicted"][filtered_errors] == predicted_filter]
+            st.caption(f"{len(filtered_errors)} foutvoorbeelden binnen de gekozen filters.")
+            if len(filtered_errors):
                 selected = st.selectbox(
                     "Foutvoorbeeld",
-                    errors.tolist(),
+                    filtered_errors.tolist(),
                     format_func=lambda index: (
                         f"{Path(validation_results['file_paths'][index]).name}: "
                         f"{display_labels[validation_results['actual'][index]]} → "
@@ -912,6 +983,8 @@ def main() -> None:
                     "Voorspeld": display_labels[predicted_index],
                     "Zekerheid": f"{validation_results['probabilities'][selected, predicted_index]:.1%}",
                 })
+            else:
+                st.info("Geen foutvoorbeelden voor deze combinatie van klassen.")
 
         with inference_tab:
             st.write(f"Test {selected_model['label']} met een uitgesneden symbool.")
@@ -919,8 +992,8 @@ def main() -> None:
             selected_image = None
 
             if source == "Projectbestand":
-                directory_label = st.selectbox("Projectmap", tuple(PROJECT_IMAGE_DIRS))
-                directory = PROJECT_IMAGE_DIRS[directory_label]
+                directory_label = st.selectbox("Projectmap", tuple(project_image_dirs))
+                directory = project_image_dirs[directory_label]
                 available_images = project_images(directory)
                 if available_images:
                     selected_image = st.selectbox(
@@ -938,7 +1011,7 @@ def main() -> None:
             if selected_image is not None:
                 with Image.open(selected_image) as source_image:
                     image = source_image.convert("RGB")
-                array = np.asarray(image.resize(IMAGE_SIZE), dtype=np.float32)[None, ...]
+                array = classifier_input(image, IMAGE_SIZE)[None, ...]
                 model = load_inference_model(
                     str(selected_model_path), selected_model_path.stat().st_mtime_ns
                 )
@@ -975,15 +1048,17 @@ def main() -> None:
                 "één-op-één aan annotaties gekoppeld met intersection-over-union (IoU)."
             )
             detector_models = available_detector_models()
+            pipeline_images_dir = pipeline_data_dir / "images"
+            pipeline_labels_dir = pipeline_data_dir / "labels"
             pipeline_images = [
                 image_path
-                for image_path in project_images(PIPELINE_DATA_DIR / "images" / "val")
-                if (PIPELINE_DATA_DIR / "labels" / "val" / f"{image_path.stem}.txt").is_file()
+                for image_path in project_images(pipeline_images_dir)
+                if (pipeline_labels_dir / f"{image_path.stem}.txt").is_file()
             ]
             if not detector_models:
                 st.warning("Geen detectorcheckpoint gevonden onder runs/detect/*/weights/best.pt.")
             elif not pipeline_images:
-                st.warning("Geen complete validatieafbeelding met YOLO-labelbestand gevonden.")
+                st.warning("Geen bronafbeelding met YOLO-labelbestand gevonden.")
             else:
                 with st.form("pipeline_evaluation_form"):
                     pipeline_controls = st.columns(5)
@@ -991,7 +1066,7 @@ def main() -> None:
                         "Detectorrun", tuple(detector_models)
                     )
                     pipeline_image = pipeline_controls[1].selectbox(
-                        "Validatiepagina", pipeline_images, format_func=lambda path: path.name
+                        "Bronpagina", pipeline_images, format_func=lambda path: path.name
                     )
                     confidence_threshold = pipeline_controls[2].slider(
                         "Detector confidence", 0.01, 0.95, 0.25, 0.01
@@ -1008,13 +1083,13 @@ def main() -> None:
 
                 st.caption(
                     f"Classifier: {selected_model['model_name']} / {selected_model['run_id']} · "
-                    f"detector: {detector_name}. De huidige validatieset bevat slechts één "
-                    "bronpagina; dit is nog geen onafhankelijke generalisatietest."
+                    f"detector: {detector_name}. Deze bronpagina's leveren ook de "
+                    "classifier-uitsneden; dit is geen onafhankelijke generalisatietest."
                 )
                 if run_pipeline:
                     detector_path = detector_models[detector_name]
                     label_path = (
-                        PIPELINE_DATA_DIR / "labels" / "val" / f"{pipeline_image.stem}.txt"
+                        pipeline_labels_dir / f"{pipeline_image.stem}.txt"
                     )
                     pipeline_results = evaluate_pipeline(
                         str(detector_path),
@@ -1143,11 +1218,69 @@ def main() -> None:
             with tab:
                 st.info("Train eerst een model via Model trainen om deze resultaten te bekijken.")
 
+    with robustness_tab:
+        render_robustness(
+            selected_model if trained_models else None, class_names, symbols,
+            available_detector_models(), load_inference_model, load_detector_model,
+            data_dir,
+        )
+
     with dataset_tab:
+        render_dataset_import()
+        st.divider()
+        browsing_datasets = available_training_datasets()
+        if st.session_state.get("browsing_dataset_version") not in (None, *browsing_datasets):
+            st.session_state.pop("browsing_dataset_version")
+        browsing_dataset_version = st.selectbox(
+            "Dataset bekijken",
+            tuple(browsing_datasets),
+            format_func=dataset_version_label,
+            key="browsing_dataset_version",
+        )
+        browsing_data_dir = browsing_datasets[browsing_dataset_version]
+        naming_metadata = read_json(browsing_data_dir.parent / "dataset_version.json")
+        with st.form(f"name_dataset_{browsing_dataset_version}"):
+            dataset_name = st.text_input(
+                "Datasetnaam",
+                value=naming_metadata.get("display_name", ""),
+                max_chars=120,
+                help="Deze naam verschijnt naast de datum in de datasetkeuzelijsten. Leeg laten toont alleen de datum.",
+                key=f"dataset_display_name_{browsing_dataset_version}",
+            )
+            save_dataset_name = st.form_submit_button("Datasetnaam opslaan")
+        if save_dataset_name:
+            try:
+                set_dataset_display_name(browsing_dataset_version, dataset_name)
+            except (OSError, ValueError) as error:
+                st.error(str(error))
+            else:
+                st.session_state["dataset_renamed_message"] = "Datasetnaam opgeslagen."
+                st.rerun()
+        render_dataset_transformation(browsing_datasets, browsing_dataset_version)
+        browsing_details = dataset_details(browsing_data_dir)
+        browsing_class_names = sorted(browsing_details["counts"]["train"])
+        browsing_labels = [symbol_for(folder, browsing_details["symbols"]) for folder in browsing_class_names]
+        st.caption(f"Dataset: {browsing_data_dir}. Deze keuze staat los van de geselecteerde modelrun.")
+        version_metadata = read_json(browsing_data_dir.parent / "dataset_version.json")
+        if version_metadata.get("transforms"):
+            st.caption("Transformaties: " + " → ".join(item["name"] for item in version_metadata["transforms"]))
+            transform_info = version_metadata["transforms"][-1]
+            processed_count = transform_info.get("processed_images", 0)
+            changed_count = transform_info.get("images_changed", transform_info.get("images_with_mask", 0))
+            st.info(f"Laatste transformatie: {changed_count} van {processed_count} classifierbeelden aangepast; {processed_count - changed_count} ongewijzigd. De bronpagina's onder images/ zijn onbewerkt.")
+        if version_metadata.get("archive"):
+            st.caption(
+                f"Bronbestand: {version_metadata['archive']} · "
+                f"Geïmporteerd: {version_metadata.get('imported_at', 'onbekend')}"
+            )
         st.subheader("Klasseverdeling")
-        st.write("Bekijk hoe de voorbeelden over de 15 klassen zijn verdeeld.")
-        train_counts = class_counts(DATA_DIR / "train", class_names)
-        validation_counts = class_counts(DATA_DIR / "val", class_names)
+        st.write(f"Bekijk hoe de voorbeelden over de {len(browsing_class_names)} klassen zijn verdeeld.")
+        train_counts = class_counts(browsing_data_dir / "train", browsing_class_names)
+        validation_counts = class_counts(browsing_data_dir / "val", browsing_class_names)
+        dataset_columns = st.columns(3)
+        dataset_columns[0].metric("Trainingsbeelden", int(train_counts.sum()))
+        dataset_columns[1].metric("Validatiebeelden", int(validation_counts.sum()))
+        dataset_columns[2].metric("Totaal beelden", int(train_counts.sum() + validation_counts.sum()))
         total_counts = train_counts + validation_counts
         selected_dataset = st.radio(
             "Datasetdeel",
@@ -1163,7 +1296,7 @@ def main() -> None:
         st.pyplot(
             dataset_balance_figure(
                 selected_counts,
-                display_labels,
+                browsing_labels,
                 f"Klasseverdeling — {selected_dataset.lower()}",
             ),
             width="content",
@@ -1173,13 +1306,13 @@ def main() -> None:
             [
                 {
                     "Klasse": folder,
-                    "Symbool": display_labels[index],
+                    "Symbool": browsing_labels[index],
                     "Aantal": int(selected_counts[index]),
                     "Percentage": (
                         float(selected_counts[index] / selected_total) if selected_total else 0.0
                     ),
                 }
-                for index, folder in enumerate(class_names)
+                for index, folder in enumerate(browsing_class_names)
             ],
             hide_index=True,
             width="stretch",
@@ -1190,11 +1323,44 @@ def main() -> None:
             },
         )
 
+        st.divider()
+        st.subheader("Dataset verwijderen")
+        st.caption("Verwijdert de geselecteerde dataset met bronbeelden, annotaties en uitsneden. Getrainde modellen blijven bewaard.")
+        confirm_dataset_deletion = st.checkbox(
+            f"Verwijder dataset {dataset_version_label(browsing_dataset_version)} definitief",
+            key=f"confirm_delete_dataset_{browsing_dataset_version}",
+        )
+        if st.button("Verwijder deze dataset", type="primary", disabled=not confirm_dataset_deletion):
+            try:
+                delete_dataset_version(browsing_dataset_version)
+            except (OSError, ValueError) as error:
+                st.error(str(error))
+            else:
+                st.session_state["dataset_deleted_message"] = f"Dataset {dataset_version_label(browsing_dataset_version)} verwijderd."
+                st.rerun()
+
+        st.subheader("Alle datasets verwijderen")
+        all_dataset_versions = dataset_versions_to_delete()
+        st.caption(f"Verwijdert alle {len(all_dataset_versions)} gedateerde datasetversies met hun bronbeelden, labels en crops. Getrainde modellen blijven bewaard.")
+        confirm_all_datasets = st.checkbox(
+            "Ik wil alle datasetversies definitief verwijderen",
+            key="confirm_delete_all_datasets",
+        )
+        if st.button("Verwijder alle datasets", type="primary", disabled=not confirm_all_datasets or not all_dataset_versions):
+            try:
+                removed_datasets = delete_all_dataset_versions()
+            except (OSError, ValueError) as error:
+                st.error(str(error))
+            else:
+                st.session_state["dataset_deleted_message"] = f"Alle {len(removed_datasets)} datasetversies verwijderd. Je kunt een nieuwe dataset importeren."
+                st.rerun()
+
     with resize_comparison_tab:
         st.subheader("Twee datasetbeelden na resize vergelijken")
         st.write(
             "Vergelijk twee uitsneden vóór en na dezelfde resize die de classifier gebruikt. "
-            "Bilinear is de standaard van `image_dataset_from_directory`."
+            "De modelstandaard gebruikt dezelfde TensorFlow-bilinearresize als training en evaluatie. "
+            "Andere methodes zijn alleen vergelijkingsproeven."
         )
         comparison_controls = st.columns(3)
         comparison_split = comparison_controls[0].radio(
@@ -1203,6 +1369,8 @@ def main() -> None:
             horizontal=True,
             key="resize_comparison_split",
         )
+        if st.session_state.get("resize_comparison_filter") not in (None, *RESIZE_FILTERS):
+            st.session_state.pop("resize_comparison_filter")
         resize_filter_label = comparison_controls[1].selectbox(
             "Resize-methode",
             tuple(RESIZE_FILTERS),
@@ -1215,61 +1383,65 @@ def main() -> None:
             value=4.0,
             step=0.5,
         )
-        comparison_directory = DATA_DIR / (
+        comparison_directory = data_dir / (
             "train" if comparison_split == "Training" else "val"
         )
-        comparison_classes = class_names
+        error_images_by_class = {}
+        prediction_image_labels = {}
+        if trained_models:
+            error_results = training_results if comparison_split == "Training" else validation_results
+            for index in range(len(error_results["actual"])):
+                folder = error_results["class_names"][error_results["actual"][index]]
+                path = Path(error_results["file_paths"][index])
+                if error_results["actual"][index] != error_results["predicted"][index]:
+                    error_images_by_class.setdefault(folder, []).append(path)
+                prediction_image_labels[path] = (
+                    f"{path.name}: {display_labels[error_results['actual'][index]]} → "
+                    f"{display_labels[error_results['predicted'][index]]}"
+                )
+            st.caption(
+                f"{sum(len(paths) for paths in error_images_by_class.values())} fouten in {comparison_split.lower()} · "
+                f"{selected_model['model_name']} / {selected_model['run_id']} · modelstandaardresize."
+            )
         class_labels = {
             folder: f"{symbol_for(folder, symbols)} ({folder})"
-            for folder in comparison_classes
+            for folder in class_names
         }
-        first_default = next(
-            (
-                index
-                for index, folder in enumerate(comparison_classes)
-                if symbol_for(folder, symbols) == "-"
-            ),
-            0,
-        )
-        second_default = next(
-            (
-                index
-                for index, folder in enumerate(comparison_classes)
-                if symbol_for(folder, symbols) == "*"
-            ),
-            0,
-        )
         selection_columns = st.columns(2)
-        with selection_columns[0]:
-            first_class = st.selectbox(
-                "Klasse A",
-                comparison_classes,
-                index=first_default,
-                format_func=lambda folder: class_labels[folder],
-                key="resize_comparison_class_a",
-            )
-            first_images = project_images(comparison_directory / first_class)
-            first_path = st.selectbox(
-                "Afbeelding A",
-                first_images,
-                format_func=lambda path: path.name,
-                key="resize_comparison_image_a",
-            )
-        with selection_columns[1]:
-            second_class = st.selectbox(
-                "Klasse B",
-                comparison_classes,
-                index=second_default,
-                format_func=lambda folder: class_labels[folder],
-                key="resize_comparison_class_b",
-            )
-            second_images = project_images(comparison_directory / second_class)
-            second_path = st.selectbox(
-                "Afbeelding B",
-                second_images,
-                format_func=lambda path: path.name,
-                key="resize_comparison_image_b",
-            )
+        selected_paths = {}
+        for side, default_symbol, column in zip(("a", "b"), ("-", "*"), selection_columns):
+            with column:
+                only_errors = st.checkbox(
+                    f"Alleen fout voorspelde beelden {side.upper()}",
+                    key=f"resize_comparison_only_errors_{side}",
+                    disabled=not trained_models,
+                    help="Deze filter geldt alleen voor deze kolom. Uitgevinkt kun je ook goed voorspelde beelden kiezen.",
+                ) and bool(trained_models)
+                comparison_classes = [folder for folder in class_names if folder in error_images_by_class] if only_errors else class_names
+                class_key = f"resize_comparison_class_{side}"
+                image_key = f"resize_comparison_image_{side}"
+                if st.session_state.get(class_key) not in (None, *comparison_classes):
+                    st.session_state.pop(class_key)
+                default_index = next((index for index, folder in enumerate(comparison_classes) if symbol_for(folder, symbols) == default_symbol), 0)
+                selected_class = st.selectbox(
+                    f"Klasse {side.upper()}", comparison_classes, index=default_index,
+                    format_func=lambda folder: class_labels[folder], key=class_key,
+                    disabled=not comparison_classes,
+                )
+                images = (
+                    error_images_by_class.get(selected_class, []) if only_errors
+                    else project_images(comparison_directory / selected_class) if selected_class is not None else []
+                )
+                if st.session_state.get(image_key) not in (None, *images):
+                    st.session_state.pop(image_key)
+                selected_paths[side] = st.selectbox(
+                    f"Afbeelding {side.upper()}", images,
+                    format_func=lambda path: prediction_image_labels.get(path, path.name),
+                    key=image_key, disabled=not images,
+                )
+                if only_errors and not images:
+                    st.info("Geen fouten in dit datasetdeel. Zet deze filter uit of kies een ander datasetdeel.")
+        first_path, second_path = selected_paths["a"], selected_paths["b"]
 
         if first_path and second_path:
             first_image = load_rgb_image(first_path)
@@ -1298,6 +1470,30 @@ def main() -> None:
             resized_columns[1].image(
                 comparison["resized_second"], caption="B na resize — 128×128", width=256
             )
+            st.caption(
+                f"Verhouding breedte/hoogte: A {first_image.width / first_image.height:.2f} → 1.00; "
+                f"B {second_image.width / second_image.height:.2f} → 1.00. "
+                "Deze resize rekt de beelden uit naar een vierkant; papierlijnen worden mee uitgerekt."
+            )
+            if st.checkbox("Toon ook resize met behoud van verhouding", key="resize_show_aspect_preserved"):
+                aspect_columns = st.columns(2)
+                for column, image, label in zip(aspect_columns, (first_image, second_image), ("A", "B")):
+                    pixels = np.asarray(image.convert("RGB"))
+                    border = np.concatenate((pixels[0], pixels[-1], pixels[:,0], pixels[:,-1]))
+                    background = tuple(np.median(border, axis=0).astype(int).tolist())
+                    padded = ImageOps.pad(image, IMAGE_SIZE, method=Image.Resampling.BILINEAR, color=background)
+                    column.image(padded, caption=f"{label} verhouding behouden, aangevuld met papierkleur", width=256)
+                st.caption("Dit is alleen een vormvergelijking. Het huidige model is getraind op uitgerekte beelden; een eerlijke test van deze alternatieve resize vraagt een nieuwe training.")
+            if trained_models and st.button("Voorspel A en B na resize"):
+                inference_model = load_inference_model(str(selected_model_path), selected_model_path.stat().st_mtime_ns)
+                predictions = inference_model.predict(np.stack([comparison["first_pixels"], comparison["second_pixels"]]), verbose=0)
+                prediction_columns = st.columns(2)
+                for column, probabilities in zip(prediction_columns, predictions):
+                    top = np.argsort(probabilities)[::-1][:3]
+                    column.dataframe([
+                        {"Symbool": display_labels[index], "Modelscore": float(probabilities[index])}
+                        for index in top
+                    ], hide_index=True)
 
             metric_columns = st.columns(4)
             metric_columns[0].metric(
@@ -1344,6 +1540,24 @@ def main() -> None:
             "Iedere training krijgt een eigen runmap. Na voltooiing kun je het model "
             "bovenaan selecteren voor resultaten en inference."
         )
+        training_datasets = available_training_datasets()
+        if not training_datasets:
+            st.warning("Geen complete trainingsdataset gevonden.")
+            return
+        training_dataset_version = st.selectbox(
+            "Dataset voor training",
+            tuple(training_datasets),
+            format_func=dataset_version_label,
+            key="training_dataset_version",
+        )
+        training_data_dir = training_datasets[training_dataset_version]
+        training_dataset_details = dataset_details(training_data_dir)
+        st.caption(
+            f"{sum(training_dataset_details['counts']['train'].values())} training · "
+            f"{sum(training_dataset_details['counts']['val'].values())} validatie · "
+            f"{training_data_dir}"
+        )
+        st.caption("De datasetkeuze geldt voor deze training en de bijbehorende validatie tijdens training.")
         with st.form("model_training_form"):
             training_model_name = st.selectbox(
                 "Modelfunctie",
@@ -1379,6 +1593,8 @@ def main() -> None:
                 int(seed),
                 int(batch_size),
                 float(learning_rate),
+                data_dir=training_data_dir,
+                dataset_version=training_dataset_version,
             )
             st.success(
                 f"Training gestart als proces {process_id}. Run: {run_dir}"
@@ -1510,6 +1726,9 @@ def main() -> None:
                 "Er zijn nog geen verwijderbare dashboardruns. "
                 "De bestaande baseline blijft beschermd."
             )
+
+    with model_catalog_tab:
+        render_model_catalog()
 
     with learning_curve_tab:
         st.subheader("Trainingsdata tegenover validatieprestaties")
