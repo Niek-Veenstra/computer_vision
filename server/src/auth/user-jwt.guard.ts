@@ -10,6 +10,7 @@ import type { Request } from 'express';
 
 export interface AuthenticatedRequest extends Request {
   userId: string;
+  tokenExpiresAt?: number;
 }
 
 @Injectable()
@@ -24,11 +25,15 @@ export class UserJwtGuard implements CanActivate {
     }
 
     try {
-      const payload = await this.jwtService.verifyAsync<{ sub: string }>(token);
+      const payload = await this.jwtService.verifyAsync<{
+        sub: string;
+        exp?: number;
+      }>(token);
       if (!isUUID(payload.sub)) {
         throw new UnauthorizedException();
       }
       request.userId = payload.sub;
+      request.tokenExpiresAt = payload.exp;
       return true;
     } catch {
       throw new UnauthorizedException();

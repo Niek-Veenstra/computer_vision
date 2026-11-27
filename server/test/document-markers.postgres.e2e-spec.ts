@@ -7,6 +7,7 @@ import { Document } from '../src/documents/documents.entity';
 import { DocumentMarker } from '../src/documents/markers/document-marker.entity';
 import { DocumentMarkersController } from '../src/documents/markers/document-markers.controller';
 import { DocumentMarkersService } from '../src/documents/markers/document-markers.service';
+import { EventsService } from '../src/events/events.service';
 import {
   ScanSession,
   ScanSessionStatus,
@@ -70,6 +71,7 @@ describe('Document marker API with PostgreSQL (e2e)', () => {
     testApplication = await startPostgresTestApplication({
       controllers: [DocumentMarkersController],
       providers: [
+        EventsService,
         DocumentMarkersService,
         ScanSessionsService,
         ScannersService,

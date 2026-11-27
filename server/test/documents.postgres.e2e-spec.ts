@@ -8,6 +8,7 @@ import { DocumentsController } from '../src/documents/documents.controller';
 import { DocumentsService } from '../src/documents/documents.service';
 import { DocumentMarker } from '../src/documents/markers/document-marker.entity';
 import { DocumentMarkersService } from '../src/documents/markers/document-markers.service';
+import { EventsService } from '../src/events/events.service';
 import { User } from '../src/users/users.entity';
 import {
   type PostgresTestApplication,
@@ -82,7 +83,12 @@ describe('Documents API with PostgreSQL (e2e)', () => {
     testApplication = await startPostgresTestApplication({
       imports: [JwtModule.register({ secret: jwtSecret })],
       controllers: [DocumentsController],
-      providers: [DocumentsService, DocumentMarkersService, UserJwtGuard],
+      providers: [
+        DocumentsService,
+        DocumentMarkersService,
+        UserJwtGuard,
+        EventsService,
+      ],
     });
     httpServer = testApplication.httpServer;
     dataSource = testApplication.dataSource;

@@ -6,6 +6,7 @@ import { DocumentMarker } from './document-marker.entity';
 import { Document } from '../documents.entity';
 import { DocumentMarkersService } from './document-markers.service';
 import type { UpdateDocumentMarkerDto } from './dto/update-document-marker.dto';
+import { EventsService } from '../../events/events.service';
 
 describe('DocumentMarkersService.update', () => {
   const id = 'ea8fdd81-d02f-43b0-9bc3-e798a0afe052';
@@ -40,10 +41,12 @@ describe('DocumentMarkersService.update', () => {
         callback(manager as unknown as EntityManager),
     ),
   };
+  const events = { publishToUser: jest.fn() };
   const service = new DocumentMarkersService(
     documents as unknown as Repository<Document>,
     users as unknown as Repository<User>,
     dataSource as unknown as DataSource,
+    events as unknown as EventsService,
   );
 
   beforeEach(() => {
@@ -55,6 +58,7 @@ describe('DocumentMarkersService.update', () => {
     markers.save.mockImplementation((value: unknown) => value);
     transactionDocuments.findOne.mockResolvedValue({
       id,
+      ownerId: userId,
       version: 3,
       updatedById: userId,
       content: {
@@ -108,6 +112,15 @@ describe('DocumentMarkersService.update', () => {
     expect(markers.save).toHaveBeenCalledWith(
       expect.objectContaining({ id: markerId, scannerId, resultVersion: 4 }),
     );
+    expect(events.publishToUser).toHaveBeenCalledWith(
+      userId,
+      'document.marker.updated',
+      {
+        documentId: id,
+        markerId,
+        version: 4,
+      },
+    );
   });
 
   it('returns the original result when the latest operation is retried', async () => {
@@ -134,6 +147,7 @@ describe('DocumentMarkersService.update', () => {
       applied: false,
     });
     expect(transactionDocuments.save).not.toHaveBeenCalled();
+    expect(events.publishToUser).not.toHaveBeenCalled();
   });
 
   it('synchronizes marker creation and deletion from document content', async () => {
@@ -180,5 +194,17 @@ describe('DocumentMarkersService.update', () => {
       service.update(id, markerId, dto, userId, scannerId),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(transactionDocuments.save).not.toHaveBeenCalled();
+    expect(events.publishToUser).not.toHaveBeenCalled();
+  });
+
+  it('does not publish an event when the transaction fails to commit', async () => {
+    dataSource.transaction.mockImplementationOnce(async (callback) => {
+      await callback(manager as unknown as EntityManager);
+      throw new Error('Commit failed');
+    });
+    await expect(
+      service.update(id, markerId, dto, userId, scannerId),
+    ).rejects.toThrow('Commit failed');
+    expect(events.publishToUser).not.toHaveBeenCalled();
   });
 });

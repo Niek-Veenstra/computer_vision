@@ -18,6 +18,7 @@ import {
 } from './document-marker-content';
 import { DocumentMarker } from './document-marker.entity';
 import { UpdateDocumentMarkerDto } from './dto/update-document-marker.dto';
+import { EventsService } from '../../events/events.service';
 
 @Injectable()
 export class DocumentMarkersService {
@@ -27,6 +28,7 @@ export class DocumentMarkersService {
     @InjectRepository(User)
     private readonly users: Repository<User>,
     private readonly dataSource: DataSource,
+    private readonly events: EventsService,
   ) {}
 
   async findAll(documentId: string): Promise<DocumentMarkers> {
@@ -49,7 +51,8 @@ export class DocumentMarkersService {
     await this.assertUserExists(userId);
     const requestHash = this.markerRequestHash(markerId, dto);
 
-    return this.dataSource.transaction(async (manager) => {
+    let ownerId: string;
+    const result = await this.dataSource.transaction(async (manager) => {
       const documents = manager.getRepository(Document);
       const markers = manager.getRepository(DocumentMarker);
       const document = await documents.findOne({
@@ -57,6 +60,7 @@ export class DocumentMarkersService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!document) throw new NotFoundException('Document not found');
+      ownerId = document.ownerId;
 
       const markerView = this.uniqueMarkers(document.content).find(
         (marker) => marker.id === markerId,
@@ -122,6 +126,14 @@ export class DocumentMarkersService {
         applied: true,
       };
     });
+    if (result.applied) {
+      this.events.publishToUser(ownerId!, 'document.marker.updated', {
+        documentId,
+        markerId,
+        version: result.version,
+      });
+    }
+    return result;
   }
 
   async synchronize(manager: EntityManager, document: Document): Promise<void> {

@@ -14,9 +14,11 @@ import { Document } from './documents/documents.entity';
 import { DocumentMarker } from './documents/markers/document-marker.entity';
 import { Scanner } from './scanners/scanner.entity';
 import { ScannersModule } from './scanners/scanners.module';
+import { EventsModule } from './events/events.module';
 
 @Module({
   imports: [
+    EventsModule,
     AuthModule,
     UsersModule,
     DocumentsModule,
