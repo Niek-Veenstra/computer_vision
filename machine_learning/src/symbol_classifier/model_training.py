@@ -14,9 +14,9 @@ from tensorflow import keras
 
 from symbol_classifier import MODEL_BUILDERS, MODEL_LABELS
 from symbol_classifier.dataset import get_dataset
+from symbol_classifier.dataset_versions import available_training_datasets, dataset_details, dataset_fingerprint
 
 
-DATA_DIR = Path("ml_data/symbols_and_operators/classifier")
 MODEL_RUNS_DIR = Path("runs/models")
 IMAGE_SIZE = (128, 128)
 BATCH_SIZE = 32
@@ -125,9 +125,21 @@ def train_model(
     batch_size: int,
     learning_rate: float,
     run_dir: Path,
+    data_dir: Path | None = None,
+    dataset_version: str | None = None,
 ) -> Path:
     if model_name not in MODEL_BUILDERS:
         raise ValueError(f"Unknown model architecture: {model_name}")
+
+    if data_dir is None:
+        datasets = available_training_datasets()
+        if not datasets:
+            raise ValueError("No dated dataset available")
+        data_dir = next(iter(datasets.values()))
+    data_dir = Path(data_dir).resolve()
+    dataset_version = dataset_version or data_dir.parent.name
+    details = dataset_details(data_dir)
+    fingerprint = dataset_fingerprint(data_dir)
 
     run_dir.mkdir(parents=True, exist_ok=False)
     status_path = run_dir / "status.json"
@@ -140,6 +152,9 @@ def train_model(
         "seed": seed,
         "batch_size": batch_size,
         "learning_rate": learning_rate,
+        "data_dir": str(data_dir),
+        "dataset_version": dataset_version,
+        "dataset_fingerprint": fingerprint,
         "process_id": os.getpid(),
         "started_at": started_at,
     }
@@ -157,7 +172,7 @@ def train_model(
         keras.backend.clear_session()
         keras.utils.set_random_seed(seed)
         train_dataset, validation_dataset = get_dataset(
-            str(DATA_DIR),
+            str(data_dir),
             IMAGE_SIZE,
             batch_size=batch_size,
             seed=seed,
@@ -172,7 +187,8 @@ def train_model(
         model.build((None, *IMAGE_SIZE, 3))
         metadata = {
             **base_status,
-            "data_dir": str(DATA_DIR),
+            "dataset_counts": details["counts"],
+            "class_symbols": details["symbols"],
             "image_size": IMAGE_SIZE,
             "class_names": class_names,
             "class_counts": class_counts,
@@ -262,6 +278,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
     parser.add_argument("--learning-rate", type=float, default=0.001)
     parser.add_argument("--run-dir", type=Path)
+    parser.add_argument("--data-dir", type=Path)
+    parser.add_argument("--dataset-version")
     return parser.parse_args()
 
 
@@ -285,6 +303,8 @@ def main() -> None:
         batch_size=args.batch_size,
         learning_rate=args.learning_rate,
         run_dir=run_dir,
+        data_dir=args.data_dir,
+        dataset_version=args.dataset_version,
     )
 
 

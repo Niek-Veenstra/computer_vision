@@ -1,8 +1,9 @@
 import os
 import hashlib
+import argparse
 from collections import defaultdict
+from symbol_classifier.dataset_versions import resolve_dataset_version
 
-DATASET_DIR = "ml_data/new_symbols_operators_dataset"
 VALID_EXT = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 
 def file_hash(path: str, chunk_size: int = 1024 * 1024) -> str:
@@ -16,6 +17,11 @@ def file_hash(path: str, chunk_size: int = 1024 * 1024) -> str:
     return h.hexdigest()
 
 def main():
+    parser = argparse.ArgumentParser(description="Find duplicate crops in a dated dataset split")
+    parser.add_argument("--dataset-version")
+    parser.add_argument("--split", choices=("train", "val"), default="train")
+    args = parser.parse_args()
+    DATASET_DIR = str(resolve_dataset_version(args.dataset_version) / args.split)
     if not os.path.isdir(DATASET_DIR):
         raise FileNotFoundError(f"Dataset dir not found: {DATASET_DIR}")
 

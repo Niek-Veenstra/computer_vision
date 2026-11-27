@@ -1,8 +1,8 @@
 from pathlib import Path
+import argparse
+from symbol_classifier.dataset_versions import resolve_dataset_version
 
 
-DATASET_DIR = Path("ml_data/symbols_and_operators/classifier")
-CLASS_FILE = Path("ml_data/symbols_and_operators/classes.txt")
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".gif"}
 
 
@@ -17,6 +17,11 @@ def percentage(count: int, total: int) -> float:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Class counts for a dated dataset")
+    parser.add_argument("--dataset-version", help="Defaults to the newest imported dataset")
+    args = parser.parse_args()
+    DATASET_DIR = resolve_dataset_version(args.dataset_version)
+    CLASS_FILE = DATASET_DIR.parent / "classes.txt"
     if not DATASET_DIR.is_dir():
         raise FileNotFoundError(f"Dataset dir not found: {DATASET_DIR}")
 

@@ -10,6 +10,7 @@ os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
 import keras
 import numpy as np
 from PIL import Image
+from symbol_classifier.input_preprocessing import classifier_input
 
 
 def predict_image(image_path: Path) -> tuple[str, float]:
@@ -17,7 +18,7 @@ def predict_image(image_path: Path) -> tuple[str, float]:
     class_names = json.loads(Path("class_mapping.json").read_text(encoding="utf-8"))
 
     with Image.open(image_path) as image:
-        array = np.asarray(image.convert("RGB").resize((128, 128)), dtype=np.float32)
+        array = classifier_input(image)
 
     predictions = model.predict(array[None, ...], verbose=0)[0]
     class_index = int(np.argmax(predictions))

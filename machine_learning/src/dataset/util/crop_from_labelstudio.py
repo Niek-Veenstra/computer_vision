@@ -1,65 +1,51 @@
-import os
+"""Create legacy unsplit crops from an explicitly dated dataset."""
+
+import argparse
+from pathlib import Path
+
 import cv2
-import shutil
 
-YOLO_IMAGES = "ml_data/symbols_and_operators/images"
-YOLO_LABELS = "ml_data/symbols_and_operators/labels"
-OUT_DIR = "ml_data/new_symbols_operators_dataset"
+from symbol_classifier.dataset_versions import resolve_dataset_version
 
-if os.path.exists(OUT_DIR):
-    shutil.rmtree(OUT_DIR)
-os.makedirs(OUT_DIR)
 
 def yolo_to_xyxy(cls, x, y, w, h, img_w, img_h):
-    """YOLO coords -> pixel coords"""
-    x_center = x * img_w
-    y_center = y * img_h
-    box_w = w * img_w
-    box_h = h * img_h
+    return (
+        cls,
+        int((x - w / 2) * img_w), int((y - h / 2) * img_h),
+        int((x + w / 2) * img_w), int((y + h / 2) * img_h),
+    )
 
-    x1 = int(x_center - box_w / 2)
-    y1 = int(y_center - box_h / 2)
-    x2 = int(x_center + box_w / 2)
-    y2 = int(y_center + box_h / 2)
-    return cls, x1, y1, x2, y2
 
-for label_file in os.listdir(YOLO_LABELS):
-    if not label_file.endswith(".txt"):
-        continue
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset-version", help="Defaults to the newest imported dataset")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    source = resolve_dataset_version(args.dataset_version).parent
+    destination = args.output or source / "legacy_crops"
+    if destination.exists():
+        raise FileExistsError(f"Output already exists: {destination}")
+    destination.mkdir(parents=True)
+    for label in sorted((source / "labels").glob("*.txt")):
+        image_path = next((source / "images" / f"{label.stem}{extension}" for extension in (".png", ".jpg", ".jpeg")
+                           if (source / "images" / f"{label.stem}{extension}").is_file()), None)
+        if image_path is None:
+            raise FileNotFoundError(f"No image for {label}")
+        image = cv2.imread(str(image_path))
+        if image is None:
+            raise ValueError(f"Cannot read image: {image_path}")
+        height, width = image.shape[:2]
+        for index, line in enumerate(label.read_text().splitlines()):
+            values = list(map(float, line.split()))
+            cls, left, top, right, bottom = yolo_to_xyxy(int(values[0]), *values[1:], width, height)
+            crop = image[max(0, top):min(height, bottom), max(0, left):min(width, right)]
+            if not crop.size:
+                raise ValueError(f"Empty crop in {label}, line {index + 1}")
+            folder = destination / f"class_{cls}"
+            folder.mkdir(exist_ok=True)
+            cv2.imwrite(str(folder / f"{label.stem}_{index}.png"), crop)
+    print(f"Dataset ready in: {destination}")
 
-    image_name = label_file.replace(".txt", ".png")
-    image_path = os.path.join(YOLO_IMAGES, image_name)
 
-    if not os.path.exists(image_path):
-        image_name = image_name.replace(".png", ".jpg")
-        image_path = os.path.join(YOLO_IMAGES, image_name)
-
-    img = cv2.imread(image_path)
-    if img is None:
-        print("Could not read", image_path)
-        continue
-
-    h, w = img.shape[:2]
-
-    with open(os.path.join(YOLO_LABELS, label_file)) as f:
-        lines = f.readlines()
-
-    for idx, line in enumerate(lines):
-        parts = list(map(float, line.split()))
-        cls = int(parts[0])
-        x, y, bw, bh = parts[1:]
-
-        cls, x1, y1, x2, y2 = yolo_to_xyxy(cls, x, y, bw, bh, w, h)
-
-        crop = img[y1:y2, x1:x2]
-
-        if crop.size == 0:
-            print("Empty crop in", label_file)
-            continue
-
-        class_dir = os.path.join(OUT_DIR, f"class_{cls}")
-        os.makedirs(class_dir, exist_ok=True)
-        out_path = os.path.join(class_dir, f"{label_file[:-4]}_{idx}.png")
-        cv2.imwrite(out_path, crop)
-
-print("Dataset ready in:", OUT_DIR)
+if __name__ == "__main__":
+    main()

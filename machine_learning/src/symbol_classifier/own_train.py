@@ -1,11 +1,13 @@
 import os
 os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
 import json
+import argparse
 from datetime import datetime
 from pathlib import Path
 from tensorflow import keras
 import symbol_classifier
 from symbol_classifier.dataset import get_dataset
+from symbol_classifier.dataset_versions import resolve_dataset_version
 
 TARGET_SIZE = (128, 128)
 BATCH_SIZE = 32
@@ -24,10 +26,15 @@ def compute_class_weights(train_ds, num_classes: int):
     return weights, counts
 
 def main():
+    parser = argparse.ArgumentParser(description="Train on a dated dataset version")
+    parser.add_argument("--dataset-version", help="Defaults to the newest imported dataset")
+    args = parser.parse_args()
+    data_dir = resolve_dataset_version(args.dataset_version)
+    print(f"Dataset: {data_dir}")
     run_dir = Path("runs/classifier") / datetime.now().strftime("%Y%m%d-%H%M%S")
     run_dir.mkdir(parents=True)
     train_set, validation_set = get_dataset(
-        "ml_data/symbols_and_operators/classifier",
+        str(data_dir),
         TARGET_SIZE,
         batch_size=BATCH_SIZE,        
     )

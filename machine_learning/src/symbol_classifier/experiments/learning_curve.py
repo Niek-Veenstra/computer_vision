@@ -15,9 +15,9 @@ import tensorflow as tf
 from tensorflow import keras
 
 from symbol_classifier import build_cnn
+from symbol_classifier.dataset_versions import resolve_dataset_version
 
 
-DATA_DIR = Path("ml_data/symbols_and_operators/classifier")
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".gif"}
 IMAGE_SIZE = (128, 128)
 DEFAULT_FRACTIONS = (0.25, 0.5, 0.75, 1.0)
@@ -388,7 +388,8 @@ def run_experiment(args: argparse.Namespace) -> Path | None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
+    parser.add_argument("--data-dir", type=Path)
+    parser.add_argument("--dataset-version", help="Defaults to the newest imported dataset")
     parser.add_argument("--fractions", type=float, nargs="+", default=DEFAULT_FRACTIONS)
     parser.add_argument("--seeds", type=int, nargs="+", default=DEFAULT_SEEDS)
     parser.add_argument("--epochs", type=int, default=25)
@@ -408,7 +409,10 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Show the selected dataset sizes without training models.",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.data_dir is None:
+        args.data_dir = resolve_dataset_version(args.dataset_version)
+    return args
 
 
 def main() -> None:

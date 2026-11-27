@@ -3,7 +3,8 @@
 ## Dataset storage
 
 - Store all datasets, source images, annotations and generated crops under `ml_data/`.
-- Current dataset directories are `ml_data/source_images/`, `ml_data/clipped_images/`, `ml_data/dataset_yolo/` and `ml_data/symbols_and_operators/`.
+- Current dataset directories are `ml_data/source_images/`, `ml_data/clipped_images/`, `ml_data/dataset_yolo/` and dated datasets under `ml_data/dataset_versions/symbols_and_operators/`.
+- Classifier tools must read a dated dataset version; do not recreate an unversioned `ml_data/symbols_and_operators/` fallback.
 - Model artifacts and training runs retain their existing paths outside `ml_data/`.
 
 ## Current classifier baseline
@@ -18,7 +19,7 @@
 - Dashboard training records the selected learning rate in run metadata and status. Adam uses that value as its initial learning rate before `ReduceLROnPlateau` can lower it.
 - Dashboard-started training stores its process ID in `status.json`. The dashboard may terminate only runs with a `starting` or `running` status below `runs/models/`, after which it records `stopped` while retaining partial artifacts.
 - The dashboard may delete only a selected run directory whose resolved path is exactly two levels below `runs/models/`. Keep the baseline model and registered architecture functions protected.
-- Classifier images are resized directly to `128×128` with bilinear interpolation, without preserving their aspect ratio. The dashboard's resize comparison defaults to this same operation and uses contrast-based diff metrics to reduce the influence of the shared background.
+- Classifier images are resized directly to `128×128` with TensorFlow bilinear interpolation, antialiasing disabled and no aspect-ratio preservation. Reuse `symbol_classifier.input_preprocessing.classifier_input` for single-image inputs: RGB float32 in `[0,255]`, without extra normalization or uint8 rounding. The dashboard's resize comparison defaults to this exact operation and uses contrast-based diff metrics to reduce the influence of the shared background. Pillow resize options and the aspect-preserving preview are diagnostic alternatives, not the trained preprocessing.
 
 ## Recorded confusion issue
 
