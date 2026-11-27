@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from uuid import UUID
 
-from PySide6.QtCore import QEvent
+from PySide6.QtCore import QEvent, QTimer
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
@@ -28,6 +28,7 @@ from ai_scanner_client.config import ClientSettings
 from ai_scanner_client.interfaces.pyside6.app import ScannerDesktop
 from ai_scanner_client.interfaces.pyside6.controller import DesktopState
 from ai_scanner_client.interfaces.touch.development import TouchShutdownSignals
+from ai_scanner_client.interfaces.touch.marker_events import MarkerEvents
 from ai_scanner_client.interfaces.touch.scrolling import TouchDragScroll
 
 
@@ -102,6 +103,11 @@ class ScannerTouch(ScannerDesktop):
 
     def __init__(self, settings: ClientSettings, controller=None, preview=None) -> None:
         super().__init__(settings, controller, preview)
+        self._marker_events = MarkerEvents(settings, self)
+        self._marker_events.changed.connect(self._queue_marker_refresh)
+        self._marker_version = -1
+        self._marker_refresh_timer = QTimer(self, singleShot=True)
+        self._marker_refresh_timer.timeout.connect(self._refresh_pending_markers)
         self.setWindowTitle("AI Scanner · Touch")
         self.resize(720, 1280)
         self.setStyleSheet(Path(__file__).with_name("style.qss").read_text())
@@ -187,9 +193,13 @@ class ScannerTouch(ScannerDesktop):
         old_row = recording_layout.takeAt(0).layout()
         while old_row.count():
             old_row.takeAt(0)
+        self.refresh_markers_button = QPushButton("Markers vernieuwen")
+        self.refresh_markers_button.clicked.connect(self._refresh_markers)
+        self.refresh_markers_button.setEnabled(False)
         for index, button in enumerate(
             [
                 self.start_button,
+                self.refresh_markers_button,
                 self.marker_button,
                 self.complete_button,
             ]
@@ -288,6 +298,45 @@ class ScannerTouch(ScannerDesktop):
             )
             self.markers.setCellWidget(row, self._resend_column, button)
 
+    def _queue_marker_refresh(self, version: int) -> None:
+        self._marker_version = max(self._marker_version, version)
+        self._schedule_marker_refresh()
+
+    def _schedule_marker_refresh(self) -> None:
+        document = self.state.document if self.state is not None else None
+        document_id = document.document_id if document is not None and not self._closing else None
+        if document_id != self._marker_events.document_id:
+            self._marker_version = -1
+            self._marker_refresh_timer.stop()
+            self._marker_events.watch(document_id)
+        if (
+            document_id is not None
+            and self._marker_version > document.version
+            and self._task is None
+            and not self._marker_refresh_timer.isActive()
+        ):
+            self._marker_refresh_timer.start(1000)
+
+    def _refresh_pending_markers(self) -> None:
+        if not self.refresh_markers_button.isEnabled():
+            return
+        if self._marker_version > self.state.document.version:
+            self._refresh_markers()
+
+    def _refresh_markers(self) -> None:
+        selected = self.markers.item(self.markers.currentRow(), 0)
+        selected_id = selected.text() if selected is not None else None
+
+        def display(state: DesktopState) -> None:
+            self._display_state(state)
+            for row, marker in enumerate(state.document.markers):
+                if str(marker.id) == selected_id:
+                    self.markers.selectRow(row)
+                    break
+            self.status.setText(f"Markers vernieuwd · documentversie {state.document.version}.")
+
+        self._submit(self.controller.refresh_markers, display, "Markers ophalen…")
+
     def _resend_marker(self, row: int, marker_id: UUID) -> None:
         if self._task is not None or self._closing:
             return
@@ -321,6 +370,9 @@ class ScannerTouch(ScannerDesktop):
         super()._update_controls()
         if not hasattr(self, "_screens"):
             return
+        self.refresh_markers_button.setEnabled(self.complete_button.isEnabled())
+        if hasattr(self, "_marker_events"):
+            self._schedule_marker_refresh()
         if self._preview_active != self._focus_active:
             self._focus_active = self._preview_active
             if self._focus_active:

@@ -62,9 +62,7 @@ class RecordingSession:
 
     def start(self) -> tuple[ScanSession, DocumentMarkers]:
         session = self._backend.get_active_scan_session()
-        document = self._backend.get_document_markers(session.document_id)
-        if document.document_id != session.document_id:
-            raise RuntimeError("Backend returned markers for a different document")
+        document = self._fetch_document(session.document_id)
         self._camera.open()
         try:
             self._capture_directory = TemporaryDirectory(prefix="ai-scanner-")
@@ -75,6 +73,21 @@ class RecordingSession:
         self._document = document
         self._pending_saves.clear()
         return session, document
+
+    def refresh_markers(self) -> None:
+        document = self._fetch_document(self.session.document_id)
+        self._document = document
+        self._pending_saves = {
+            marker.id: self._pending_saves[marker.id]
+            for marker in document.markers
+            if marker.id in self._pending_saves
+        }
+
+    def _fetch_document(self, document_id: UUID) -> DocumentMarkers:
+        document = self._backend.get_document_markers(document_id)
+        if document.document_id != document_id:
+            raise RuntimeError("Backend returned markers for a different document")
+        return document
 
     def scan(
         self, marker_id: UUID, *, preview: RecognitionCameraPreview | None = None

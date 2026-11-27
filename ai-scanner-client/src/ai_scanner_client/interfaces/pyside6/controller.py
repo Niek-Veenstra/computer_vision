@@ -212,6 +212,12 @@ class DesktopController:
         recording.close()
         return self._state()
 
+    def refresh_markers(self) -> DesktopState:
+        if self._recording is None:
+            raise RuntimeError("Er is geen actieve opnamesessie")
+        self._recording.refresh_markers()
+        return self._state()
+
     def resend_marker(self, marker_id: UUID) -> DesktopState:
         if self._recording is None:
             raise RuntimeError("Er is geen actieve opnamesessie")

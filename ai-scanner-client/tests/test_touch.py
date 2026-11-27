@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 import httpx
 import pytest
 
@@ -13,6 +15,7 @@ from test_desktop import wait_for
 from ai_scanner_client.backend.client import ScannerBackendClient
 from ai_scanner_client.interfaces.touch.app import ScannerTouch, TouchKeyboard
 from ai_scanner_client.interfaces.touch.development import TouchShutdownSignals
+from ai_scanner_client.models import DocumentMarker
 
 
 def shutdown(app, window):
@@ -212,6 +215,40 @@ def test_capture_error_restores_overview(qt_app, desktop_services):
         wait_for(qt_app, lambda: window._task is None)
         assert window._screens.currentWidget() == window._overview
         assert "Camera niet beschikbaar" in window.status.text()
+    finally:
+        shutdown(qt_app, window)
+
+
+@pytest.mark.parametrize("automatic", [False, True])
+def test_touch_refreshes_markers_during_active_session(qt_app, desktop_services, automatic):
+    controller, preview, backend, cameras, *_ = desktop_services
+    window = ScannerTouch(controller.settings, controller, preview)
+    window.mode.setCurrentIndex(window.mode.findData("pipeline"))
+    try:
+        wait_for(qt_app, lambda: window.state is not None and window._task is None)
+        assert not window.refresh_markers_button.isEnabled()
+        window.select_button.click()
+        wait_for(qt_app, lambda: window._task is None)
+        window.start_button.click()
+        wait_for(qt_app, lambda: window._task is None)
+        original = backend.document.markers[0]
+        added = DocumentMarker(id=uuid4(), label="Nieuwe marker", content=[])
+        backend.document = backend.document.model_copy(
+            update={"version": 4, "markers": [added, original]}
+        )
+
+        assert window.markers.rowCount() == 1
+        if automatic:
+            window._marker_events.changed.emit(4)
+        else:
+            window.refresh_markers_button.click()
+        wait_for(qt_app, lambda: window.markers.rowCount() == 2 and window._task is None)
+
+        assert window.markers.rowCount() == 2
+        assert window.markers.item(0, 1).text() == added.label
+        assert window.markers.currentRow() == 1
+        assert window.state.document.version == 4
+        assert len(cameras) == 1 and cameras[0].opened
     finally:
         shutdown(qt_app, window)
 
