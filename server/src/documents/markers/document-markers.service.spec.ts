@@ -4,6 +4,7 @@ import { DataSource, EntityManager, Repository } from 'typeorm';
 import { User } from '../../users/users.entity';
 import { DocumentMarker } from './document-marker.entity';
 import { Document } from '../documents.entity';
+import { DocumentChanges } from '../document-changes';
 import { DocumentMarkersService } from './document-markers.service';
 import type { UpdateDocumentMarkerDto } from './dto/update-document-marker.dto';
 
@@ -40,10 +41,13 @@ describe('DocumentMarkersService.update', () => {
         callback(manager as unknown as EntityManager),
     ),
   };
+  const changes = new DocumentChanges();
+  const publish = jest.spyOn(changes, 'publish');
   const service = new DocumentMarkersService(
     documents as unknown as Repository<Document>,
     users as unknown as Repository<User>,
     dataSource as unknown as DataSource,
+    changes,
   );
 
   beforeEach(() => {
@@ -108,6 +112,7 @@ describe('DocumentMarkersService.update', () => {
     expect(markers.save).toHaveBeenCalledWith(
       expect.objectContaining({ id: markerId, scannerId, resultVersion: 4 }),
     );
+    expect(publish).toHaveBeenCalledWith(id);
   });
 
   it('returns the original result when the latest operation is retried', async () => {
@@ -134,6 +139,7 @@ describe('DocumentMarkersService.update', () => {
       applied: false,
     });
     expect(transactionDocuments.save).not.toHaveBeenCalled();
+    expect(publish).not.toHaveBeenCalled();
   });
 
   it('synchronizes marker creation and deletion from document content', async () => {

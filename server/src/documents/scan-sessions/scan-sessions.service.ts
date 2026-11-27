@@ -126,6 +126,19 @@ export class ScanSessionsService {
     return session;
   }
 
+  isActive(
+    id: string,
+    documentId: string,
+    scannerId: string,
+  ): Promise<boolean> {
+    return this.sessions.existsBy({
+      id,
+      documentId,
+      scannerId,
+      status: ScanSessionStatus.Active,
+    });
+  }
+
   async assertActive(documentId: string, scannerId: string): Promise<void> {
     const active = await this.sessions.existsBy({
       documentId,

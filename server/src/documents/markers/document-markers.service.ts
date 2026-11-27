@@ -8,6 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { createHash } from 'node:crypto';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { User } from '../../users/users.entity';
+import { DocumentChanges } from '../document-changes';
 import { Document } from '../documents.entity';
 import {
   findDocumentMarkers,
@@ -27,6 +28,7 @@ export class DocumentMarkersService {
     @InjectRepository(User)
     private readonly users: Repository<User>,
     private readonly dataSource: DataSource,
+    private readonly changes: DocumentChanges,
   ) {}
 
   async findAll(documentId: string): Promise<DocumentMarkers> {
@@ -49,7 +51,7 @@ export class DocumentMarkersService {
     await this.assertUserExists(userId);
     const requestHash = this.markerRequestHash(markerId, dto);
 
-    return this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       const documents = manager.getRepository(Document);
       const markers = manager.getRepository(DocumentMarker);
       const document = await documents.findOne({
@@ -122,6 +124,8 @@ export class DocumentMarkersService {
         applied: true,
       };
     });
+    if (result.applied) this.changes.publish(documentId);
+    return result;
   }
 
   async synchronize(manager: EntityManager, document: Document): Promise<void> {

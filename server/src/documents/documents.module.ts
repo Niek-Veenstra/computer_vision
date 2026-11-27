@@ -4,8 +4,13 @@ import { AuthModule } from '../auth/auth.module';
 import { ScannersModule } from '../scanners/scanners.module';
 import { Scanner } from '../scanners/scanner.entity';
 import { User } from '../users/users.entity';
+import { DocumentChanges } from './document-changes';
 import { DocumentMarker } from './markers/document-marker.entity';
-import { DocumentsController } from './documents.controller';
+import {
+  DocumentEventGuard,
+  DocumentEventsController,
+  DocumentsController,
+} from './documents.controller';
 import { DocumentMarkersController } from './markers/document-markers.controller';
 import { DocumentMarkersService } from './markers/document-markers.service';
 import { Document } from './documents.entity';
@@ -31,10 +36,17 @@ import { ScanSessionsService } from './scan-sessions/scan-sessions.service';
   ],
   controllers: [
     DocumentsController,
+    DocumentEventsController,
     DocumentMarkersController,
     DocumentScanSessionsController,
     ScannerScanSessionsController,
   ],
-  providers: [DocumentsService, DocumentMarkersService, ScanSessionsService],
+  providers: [
+    DocumentChanges,
+    DocumentEventGuard,
+    DocumentsService,
+    DocumentMarkersService,
+    ScanSessionsService,
+  ],
 })
 export class DocumentsModule {}

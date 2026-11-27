@@ -98,6 +98,14 @@ export class ScannersService {
       throw new NotFoundException('Scanner not found.');
   }
 
+  isKeyActive(id: string, apiKey: string): Promise<boolean> {
+    return this.scanners.existsBy({
+      id,
+      keyHash: hashKey(apiKey),
+      revokedAt: IsNull(),
+    });
+  }
+
   async authenticate(apiKey: string) {
     if (!/^scn_[A-Za-z0-9_-]{43}$/.test(apiKey)) {
       throw new UnauthorizedException();

@@ -3,6 +3,7 @@ import type { Server } from 'node:http';
 import request from 'supertest';
 import { DataSource, type Repository } from 'typeorm';
 import { UserJwtGuard } from '../src/auth/user-jwt.guard';
+import { DocumentChanges } from '../src/documents/document-changes';
 import { Document } from '../src/documents/documents.entity';
 import { DocumentsController } from '../src/documents/documents.controller';
 import { DocumentsService } from '../src/documents/documents.service';
@@ -82,7 +83,12 @@ describe('Documents API with PostgreSQL (e2e)', () => {
     testApplication = await startPostgresTestApplication({
       imports: [JwtModule.register({ secret: jwtSecret })],
       controllers: [DocumentsController],
-      providers: [DocumentsService, DocumentMarkersService, UserJwtGuard],
+      providers: [
+        DocumentChanges,
+        DocumentsService,
+        DocumentMarkersService,
+        UserJwtGuard,
+      ],
     });
     httpServer = testApplication.httpServer;
     dataSource = testApplication.dataSource;
