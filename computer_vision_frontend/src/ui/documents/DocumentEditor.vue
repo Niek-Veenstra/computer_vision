@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { EditorContent, useEditor, type JSONContent } from '@tiptap/vue-3'
 import Mathematics from '@tiptap/extension-mathematics'
 import { NodeSelection } from '@tiptap/pm/state'
@@ -63,6 +63,21 @@ const editor = useEditor({
   onUpdate: ({ editor }) => emit('update', editor.getJSON()),
   onSelectionUpdate: syncSelectedMarker,
 })
+
+watch(
+  [editor, () => props.content],
+  ([currentEditor, content]) => {
+    if (!currentEditor) return
+    const nextDocument = currentEditor.schema.nodeFromJSON(content)
+    if (currentEditor.state.doc.eq(nextDocument)) return
+    currentEditor
+      .chain()
+      .setMeta('addToHistory', false)
+      .setContent(nextDocument, { emitUpdate: false })
+      .run()
+    syncSelectedMarker()
+  },
+)
 
 async function insertRecognitionMarker() {
   const currentEditor = editor.value

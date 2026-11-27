@@ -37,6 +37,7 @@ export const useDocumentsStore = defineStore('documents', () => {
   const pending = new Map<string, Changes>()
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
   const saving = new Set<string>()
+  const remoteUpdates = new Map<string, PortalDocument>()
   let listRequest: Promise<void> | null = null
 
   function upsert(document: PortalDocument) {
@@ -52,13 +53,18 @@ export const useDocumentsStore = defineStore('documents', () => {
     loadError.value = ''
     listRequest = executeDocumentFetch(listDocuments())
       .then((result) => {
+        const currentById = new Map(documents.value.map((document) => [document.id, document]))
         const localEdits = documents.value.filter(
           (document) => pending.has(document.id) || saving.has(document.id),
         )
         const editedById = new Map(localEdits.map((document) => [document.id, document]))
         const returnedIds = new Set(result.map((document) => document.id))
         documents.value = [
-          ...result.map((document) => editedById.get(document.id) ?? document),
+          ...result.map((document) => {
+            const current = currentById.get(document.id)
+            if (current && current.version > document.version) return current
+            return editedById.get(document.id) ?? document
+          }),
           ...localEdits.filter((document) => !returnedIds.has(document.id)),
         ]
         for (const document of result) {
@@ -87,6 +93,18 @@ export const useDocumentsStore = defineStore('documents', () => {
       loadError.value = errorMessage(error)
       return null
     }
+  }
+
+  function receiveLiveDocument(document: PortalDocument) {
+    const { id, version } = document
+    const current = documents.value.find((item) => item.id === id)
+    if (current && current.version >= version) return
+    if (pending.has(id) || saving.has(id)) {
+      const deferred = remoteUpdates.get(id)
+      if (!deferred || version > deferred.version) remoteUpdates.set(id, document)
+      return
+    }
+    upsert(document)
   }
 
   async function create() {
@@ -162,6 +180,11 @@ export const useDocumentsStore = defineStore('documents', () => {
         : errorMessage(error)
     } finally {
       saving.delete(id)
+      const deferred = remoteUpdates.get(id)
+      if (deferred && !pending.has(id)) {
+        remoteUpdates.delete(id)
+        receiveLiveDocument(deferred)
+      }
       if (saveState.value[id] === 'saving' && pending.has(id)) void saveNow(id)
     }
   }
@@ -175,7 +198,13 @@ export const useDocumentsStore = defineStore('documents', () => {
   async function reloadOne(id: string) {
     if (saving.has(id)) return
     try {
-      const document = await executeDocumentFetch(getDocument(id))
+      const fetched = await executeDocumentFetch(getDocument(id))
+      const deferred = remoteUpdates.get(id)
+      const current = documents.value.find((item) => item.id === id)
+      let document = fetched
+      if (current && !pending.has(id) && current.version > document.version) document = current
+      if (deferred && deferred.version > document.version) document = deferred
+      remoteUpdates.delete(id)
       pending.delete(id)
       const timer = timers.get(id)
       if (timer) clearTimeout(timer)
@@ -205,5 +234,6 @@ export const useDocumentsStore = defineStore('documents', () => {
     saveNow,
     retrySave,
     reloadOne,
+    receiveLiveDocument,
   }
 })
