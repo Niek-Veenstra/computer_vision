@@ -1,0 +1,603 @@
+{
+  "model": "cnn_v1",
+  "run": "20261124-212350-080457",
+  "dataset": "20261124-212314-438416",
+  "dataset_name": null,
+  "transforms": null,
+  "accuracy": 0.9251101321585903,
+  "balanced_accuracy": 0.9178959816383753,
+  "macro_f1": 0.9228260190812885,
+  "best_epoch": 16,
+  "epochs_run": 21,
+  "validation_count": 227,
+  "class_metrics": [
+    {
+      "symbol": "*",
+      "train_count": 68,
+      "support": 17,
+      "errors": 1,
+      "precision": 0.8888888888888888,
+      "recall": 0.9411764705882353,
+      "f1": 0.9142857142857143
+    },
+    {
+      "symbol": "+",
+      "train_count": 33,
+      "support": 8,
+      "errors": 0,
+      "precision": 0.8888888888888888,
+      "recall": 1.0,
+      "f1": 0.9411764705882353
+    },
+    {
+      "symbol": "6",
+      "train_count": 49,
+      "support": 12,
+      "errors": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "symbol": "7",
+      "train_count": 32,
+      "support": 8,
+      "errors": 1,
+      "precision": 1.0,
+      "recall": 0.875,
+      "f1": 0.9333333333333333
+    },
+    {
+      "symbol": "8",
+      "train_count": 32,
+      "support": 8,
+      "errors": 1,
+      "precision": 0.875,
+      "recall": 0.875,
+      "f1": 0.875
+    },
+    {
+      "symbol": "9",
+      "train_count": 50,
+      "support": 13,
+      "errors": 3,
+      "precision": 1.0,
+      "recall": 0.7692307692307693,
+      "f1": 0.8695652173913044
+    },
+    {
+      "symbol": "=",
+      "train_count": 90,
+      "support": 22,
+      "errors": 2,
+      "precision": 1.0,
+      "recall": 0.9090909090909091,
+      "f1": 0.9523809523809523
+    },
+    {
+      "symbol": "-",
+      "train_count": 45,
+      "support": 11,
+      "errors": 2,
+      "precision": 0.9,
+      "recall": 0.8181818181818182,
+      "f1": 0.8571428571428572
+    },
+    {
+      "symbol": "/",
+      "train_count": 58,
+      "support": 14,
+      "errors": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "symbol": "0",
+      "train_count": 90,
+      "support": 22,
+      "errors": 0,
+      "precision": 0.7857142857142857,
+      "recall": 1.0,
+      "f1": 0.88
+    },
+    {
+      "symbol": "1",
+      "train_count": 114,
+      "support": 29,
+      "errors": 2,
+      "precision": 0.9642857142857143,
+      "recall": 0.9310344827586207,
+      "f1": 0.9473684210526316
+    },
+    {
+      "symbol": "2",
+      "train_count": 78,
+      "support": 20,
+      "errors": 0,
+      "precision": 0.8695652173913043,
+      "recall": 1.0,
+      "f1": 0.9302325581395349
+    },
+    {
+      "symbol": "3",
+      "train_count": 65,
+      "support": 16,
+      "errors": 2,
+      "precision": 1.0,
+      "recall": 0.875,
+      "f1": 0.9333333333333333
+    },
+    {
+      "symbol": "4",
+      "train_count": 56,
+      "support": 14,
+      "errors": 1,
+      "precision": 0.9285714285714286,
+      "recall": 0.9285714285714286,
+      "f1": 0.9285714285714286
+    },
+    {
+      "symbol": "5",
+      "train_count": 51,
+      "support": 13,
+      "errors": 2,
+      "precision": 0.9166666666666666,
+      "recall": 0.8461538461538461,
+      "f1": 0.8799999999999999
+    }
+  ],
+  "narrow_crops": {
+    "criterion": "width/height < 0.5",
+    "errors_narrow": 7,
+    "errors_total": 17,
+    "correct_narrow": 42,
+    "correct_total": 210
+  },
+  "annotation_class_mismatches": [],
+  "different_from_raw_crops": [],
+  "errors": [
+    {
+      "file": "c6fe0c47-IMG_2128_79.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_0\\c6fe0c47-IMG_2128_79.png",
+      "actual": "*",
+      "predicted": "-",
+      "score": 0.6047437191009521,
+      "true_score": 0.3921079635620117,
+      "width": 63,
+      "height": 109,
+      "top3": [
+        [
+          "-",
+          0.6047437191009521
+        ],
+        [
+          "*",
+          0.3921079635620117
+        ],
+        [
+          "1",
+          0.001415206235833466
+        ]
+      ],
+      "input_index": 15,
+      "id": "E01"
+    },
+    {
+      "file": "b4b8af9d-IMG_2129_826.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_2\\b4b8af9d-IMG_2129_826.png",
+      "actual": "-",
+      "predicted": "*",
+      "score": 0.7409477233886719,
+      "true_score": 0.23536089062690735,
+      "width": 94,
+      "height": 86,
+      "top3": [
+        [
+          "*",
+          0.7409477233886719
+        ],
+        [
+          "-",
+          0.23536089062690735
+        ],
+        [
+          "1",
+          0.014648386277258396
+        ]
+      ],
+      "input_index": 95,
+      "id": "E02"
+    },
+    {
+      "file": "b4b8af9d-IMG_2129_730.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_2\\b4b8af9d-IMG_2129_730.png",
+      "actual": "-",
+      "predicted": "*",
+      "score": 0.579502522945404,
+      "true_score": 0.257374107837677,
+      "width": 65,
+      "height": 80,
+      "top3": [
+        [
+          "*",
+          0.579502522945404
+        ],
+        [
+          "-",
+          0.257374107837677
+        ],
+        [
+          "+",
+          0.11000083386898041
+        ]
+      ],
+      "input_index": 92,
+      "id": "E03"
+    },
+    {
+      "file": "b4b8af9d-IMG_2129_420.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_5\\b4b8af9d-IMG_2129_420.png",
+      "actual": "1",
+      "predicted": "0",
+      "score": 0.669451892375946,
+      "true_score": 0.06090204045176506,
+      "width": 41,
+      "height": 106,
+      "top3": [
+        [
+          "0",
+          0.669451892375946
+        ],
+        [
+          "6",
+          0.12459460645914078
+        ],
+        [
+          "8",
+          0.10073612630367279
+        ]
+      ],
+      "input_index": 151,
+      "id": "E04"
+    },
+    {
+      "file": "b4b8af9d-IMG_2129_286.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_5\\b4b8af9d-IMG_2129_286.png",
+      "actual": "1",
+      "predicted": "0",
+      "score": 0.3946743607521057,
+      "true_score": 0.1775507926940918,
+      "width": 41,
+      "height": 113,
+      "top3": [
+        [
+          "0",
+          0.3946743607521057
+        ],
+        [
+          "6",
+          0.36270564794540405
+        ],
+        [
+          "1",
+          0.1775507926940918
+        ]
+      ],
+      "input_index": 144,
+      "id": "E05"
+    },
+    {
+      "file": "c6fe0c47-IMG_2128_244.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_7\\c6fe0c47-IMG_2128_244.png",
+      "actual": "3",
+      "predicted": "2",
+      "score": 0.713150680065155,
+      "true_score": 0.06748199462890625,
+      "width": 117,
+      "height": 144,
+      "top3": [
+        [
+          "2",
+          0.713150680065155
+        ],
+        [
+          "1",
+          0.1989368349313736
+        ],
+        [
+          "3",
+          0.06748199462890625
+        ]
+      ],
+      "input_index": 198,
+      "id": "E06"
+    },
+    {
+      "file": "b4b8af9d-IMG_2129_137.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_7\\b4b8af9d-IMG_2129_137.png",
+      "actual": "3",
+      "predicted": "8",
+      "score": 0.6207636594772339,
+      "true_score": 0.312089741230011,
+      "width": 33,
+      "height": 91,
+      "top3": [
+        [
+          "8",
+          0.6207636594772339
+        ],
+        [
+          "3",
+          0.312089741230011
+        ],
+        [
+          "9",
+          0.06349717825651169
+        ]
+      ],
+      "input_index": 187,
+      "id": "E07"
+    },
+    {
+      "file": "b4b8af9d-IMG_2129_187.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_8\\b4b8af9d-IMG_2129_187.png",
+      "actual": "4",
+      "predicted": "0",
+      "score": 0.9461891055107117,
+      "true_score": 0.011698531918227673,
+      "width": 65,
+      "height": 115,
+      "top3": [
+        [
+          "0",
+          0.9461891055107117
+        ],
+        [
+          "6",
+          0.04107223078608513
+        ],
+        [
+          "4",
+          0.011698531918227673
+        ]
+      ],
+      "input_index": 201,
+      "id": "E08"
+    },
+    {
+      "file": "b4b8af9d-IMG_2129_146.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_9\\b4b8af9d-IMG_2129_146.png",
+      "actual": "5",
+      "predicted": "0",
+      "score": 0.6827144622802734,
+      "true_score": 0.19546286761760712,
+      "width": 33,
+      "height": 96,
+      "top3": [
+        [
+          "0",
+          0.6827144622802734
+        ],
+        [
+          "5",
+          0.19546286761760712
+        ],
+        [
+          "9",
+          0.07978259027004242
+        ]
+      ],
+      "input_index": 215,
+      "id": "E09"
+    },
+    {
+      "file": "b4b8af9d-IMG_2129_531.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_9\\b4b8af9d-IMG_2129_531.png",
+      "actual": "5",
+      "predicted": "0",
+      "score": 0.48316359519958496,
+      "true_score": 0.4668271839618683,
+      "width": 94,
+      "height": 124,
+      "top3": [
+        [
+          "0",
+          0.48316359519958496
+        ],
+        [
+          "5",
+          0.4668271839618683
+        ],
+        [
+          "=",
+          0.04912681505084038
+        ]
+      ],
+      "input_index": 222,
+      "id": "E10"
+    },
+    {
+      "file": "b4b8af9d-IMG_2129_611.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_11\\b4b8af9d-IMG_2129_611.png",
+      "actual": "7",
+      "predicted": "+",
+      "score": 0.7729645371437073,
+      "true_score": 0.20494425296783447,
+      "width": 118,
+      "height": 130,
+      "top3": [
+        [
+          "+",
+          0.7729645371437073
+        ],
+        [
+          "7",
+          0.20494425296783447
+        ],
+        [
+          "4",
+          0.02110324613749981
+        ]
+      ],
+      "input_index": 39,
+      "id": "E11"
+    },
+    {
+      "file": "c6fe0c47-IMG_2128_157.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_12\\c6fe0c47-IMG_2128_157.png",
+      "actual": "8",
+      "predicted": "0",
+      "score": 0.4500665068626404,
+      "true_score": 0.23752081394195557,
+      "width": 112,
+      "height": 158,
+      "top3": [
+        [
+          "0",
+          0.4500665068626404
+        ],
+        [
+          "+",
+          0.2663896977901459
+        ],
+        [
+          "8",
+          0.23752081394195557
+        ]
+      ],
+      "input_index": 51,
+      "id": "E12"
+    },
+    {
+      "file": "b4b8af9d-IMG_2129_213.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_13\\b4b8af9d-IMG_2129_213.png",
+      "actual": "9",
+      "predicted": "5",
+      "score": 0.4272044003009796,
+      "true_score": 0.031003756448626518,
+      "width": 65,
+      "height": 135,
+      "top3": [
+        [
+          "5",
+          0.4272044003009796
+        ],
+        [
+          "0",
+          0.37151819467544556
+        ],
+        [
+          "4",
+          0.05540555343031883
+        ]
+      ],
+      "input_index": 54,
+      "id": "E13"
+    },
+    {
+      "file": "c6fe0c47-IMG_2128_257.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_13\\c6fe0c47-IMG_2128_257.png",
+      "actual": "9",
+      "predicted": "1",
+      "score": 0.3771378695964813,
+      "true_score": 0.07297341525554657,
+      "width": 81,
+      "height": 194,
+      "top3": [
+        [
+          "1",
+          0.3771378695964813
+        ],
+        [
+          "5",
+          0.15920057892799377
+        ],
+        [
+          "8",
+          0.15353740751743317
+        ]
+      ],
+      "input_index": 64,
+      "id": "E14"
+    },
+    {
+      "file": "c6fe0c47-IMG_2128_39.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_13\\c6fe0c47-IMG_2128_39.png",
+      "actual": "9",
+      "predicted": "4",
+      "score": 0.32035794854164124,
+      "true_score": 0.05300356447696686,
+      "width": 73,
+      "height": 203,
+      "top3": [
+        [
+          "4",
+          0.32035794854164124
+        ],
+        [
+          "7",
+          0.23852850496768951
+        ],
+        [
+          "-",
+          0.11469320207834244
+        ]
+      ],
+      "input_index": 65,
+      "id": "E15"
+    },
+    {
+      "file": "b4b8af9d-IMG_2129_80.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_14\\b4b8af9d-IMG_2129_80.png",
+      "actual": "=",
+      "predicted": "2",
+      "score": 0.8307490348815918,
+      "true_score": 0.16912798583507538,
+      "width": 105,
+      "height": 86,
+      "top3": [
+        [
+          "2",
+          0.8307490348815918
+        ],
+        [
+          "=",
+          0.16912798583507538
+        ],
+        [
+          "3",
+          9.834558295551687e-05
+        ]
+      ],
+      "input_index": 80,
+      "id": "E16"
+    },
+    {
+      "file": "b4b8af9d-IMG_2129_78.png",
+      "path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\dataset_versions\\symbols_and_operators\\20261124-212314-438416\\classifier\\val\\class_14\\b4b8af9d-IMG_2129_78.png",
+      "actual": "=",
+      "predicted": "2",
+      "score": 0.5794262886047363,
+      "true_score": 0.42005836963653564,
+      "width": 82,
+      "height": 96,
+      "top3": [
+        [
+          "2",
+          0.5794262886047363
+        ],
+        [
+          "=",
+          0.42005836963653564
+        ],
+        [
+          "6",
+          0.0001891424908535555
+        ]
+      ],
+      "input_index": 79,
+      "id": "E17"
+    }
+  ]
+}

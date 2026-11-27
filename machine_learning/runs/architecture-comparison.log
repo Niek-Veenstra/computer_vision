@@ -1,0 +1,9 @@
+cnn_v1 42 completed
+cnn_v1_small_dense 42 completed
+cnn_v1_extra_pool 42 completed
+cnn_v2_gap_no_bn 42 completed
+cnn_v1 123 completed
+cnn_v1_small_dense 123 completed
+cnn_v1_extra_pool 123 completed
+cnn_v2_gap_no_bn 123 completed
+runs\architecture_comparisons\20261126-203058

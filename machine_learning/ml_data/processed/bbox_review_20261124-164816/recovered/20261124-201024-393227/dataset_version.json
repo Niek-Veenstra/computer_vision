@@ -1,0 +1,61 @@
+{
+  "version": "20261124-201024-393227",
+  "exported_at": "2026-11-24T15:47",
+  "imported_at": "2026-11-24T20:10:24.393227",
+  "archive": "project-1-at-2026-11-24-15-47-04d98aa6.zip",
+  "source_type": "zip",
+  "annotations": {
+    "source_annotations": {
+      "bbox": 1138
+    },
+    "working_format": "YOLO bbox: class x_center y_center width height",
+    "conversion": null,
+    "original_labels": null
+  },
+  "dataset_fingerprint": "71a886a9e103191272183df1c2800321796087d76d20385fbdac8c03316cf774",
+  "split": {
+    "seed": 42,
+    "validation_ratio": 0.2,
+    "policy": "regenerated_per_class; not fixed across versions"
+  },
+  "counts": {
+    "val": 227,
+    "train": 911
+  },
+  "class_counts": {
+    "train": {
+      "class_0": 68,
+      "class_1": 33,
+      "class_10": 49,
+      "class_11": 32,
+      "class_12": 32,
+      "class_13": 50,
+      "class_14": 90,
+      "class_2": 45,
+      "class_3": 58,
+      "class_4": 90,
+      "class_5": 114,
+      "class_6": 78,
+      "class_7": 65,
+      "class_8": 56,
+      "class_9": 51
+    },
+    "val": {
+      "class_0": 17,
+      "class_1": 8,
+      "class_10": 12,
+      "class_11": 8,
+      "class_12": 8,
+      "class_13": 13,
+      "class_14": 22,
+      "class_2": 11,
+      "class_3": 14,
+      "class_4": 22,
+      "class_5": 29,
+      "class_6": 20,
+      "class_7": 16,
+      "class_8": 14,
+      "class_9": 13
+    }
+  }
+}

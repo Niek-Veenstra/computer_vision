@@ -1,0 +1,62 @@
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1795721608.023462   39728 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1795721611.083937   39728 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING:tensorflow:From C:\Users\niekv\projects\computer_vision\machine_learning\.venv\Lib\site-packages\keras\src\backend\common\global_state.py:82: The name tf.reset_default_graph is deprecated. Please use tf.compat.v1.reset_default_graph instead.
+
+Found 911 files belonging to 15 classes.
+I0000 00:00:1795721616.773738   39728 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: SSE3 SSE4.1 SSE4.2 AVX AVX2 AVX_VNNI FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+Found 227 files belonging to 15 classes.
+WARNING:tensorflow:TensorFlow GPU support is not available on native Windows for TensorFlow >= 2.11. Even if CUDA/cuDNN are installed, GPU will not be used. Please use WSL2 or the TensorFlow-DirectML plugin.
+Epoch 1/25
+29/29 - 4s - 152ms/step - accuracy: 0.0790 - loss: 2.7146 - val_accuracy: 0.1410 - val_loss: 2.6671 - learning_rate: 0.0010
+Epoch 2/25
+29/29 - 2s - 84ms/step - accuracy: 0.1767 - loss: 2.5534 - val_accuracy: 0.4449 - val_loss: 2.1127 - learning_rate: 0.0010
+Epoch 3/25
+29/29 - 2s - 76ms/step - accuracy: 0.4193 - loss: 1.8393 - val_accuracy: 0.6344 - val_loss: 1.2401 - learning_rate: 0.0010
+Epoch 4/25
+29/29 - 3s - 90ms/step - accuracy: 0.5236 - loss: 1.4249 - val_accuracy: 0.7357 - val_loss: 0.9406 - learning_rate: 0.0010
+Epoch 5/25
+29/29 - 2s - 82ms/step - accuracy: 0.6026 - loss: 1.2132 - val_accuracy: 0.7753 - val_loss: 0.7973 - learning_rate: 0.0010
+Epoch 6/25
+29/29 - 2s - 83ms/step - accuracy: 0.6487 - loss: 1.0463 - val_accuracy: 0.7753 - val_loss: 0.7130 - learning_rate: 0.0010
+Epoch 7/25
+29/29 - 2s - 84ms/step - accuracy: 0.6883 - loss: 0.9775 - val_accuracy: 0.8370 - val_loss: 0.5586 - learning_rate: 0.0010
+Epoch 8/25
+29/29 - 2s - 78ms/step - accuracy: 0.7387 - loss: 0.8296 - val_accuracy: 0.8767 - val_loss: 0.4392 - learning_rate: 0.0010
+Epoch 9/25
+29/29 - 3s - 90ms/step - accuracy: 0.7717 - loss: 0.7164 - val_accuracy: 0.8943 - val_loss: 0.3610 - learning_rate: 0.0010
+Epoch 10/25
+29/29 - 3s - 96ms/step - accuracy: 0.8090 - loss: 0.5721 - val_accuracy: 0.8899 - val_loss: 0.3288 - learning_rate: 0.0010
+Epoch 11/25
+29/29 - 3s - 87ms/step - accuracy: 0.8178 - loss: 0.6014 - val_accuracy: 0.8678 - val_loss: 0.3183 - learning_rate: 0.0010
+Epoch 12/25
+29/29 - 2s - 86ms/step - accuracy: 0.8200 - loss: 0.5235 - val_accuracy: 0.8899 - val_loss: 0.2938 - learning_rate: 0.0010
+Epoch 13/25
+29/29 - 2s - 83ms/step - accuracy: 0.8310 - loss: 0.4700 - val_accuracy: 0.8987 - val_loss: 0.2484 - learning_rate: 0.0010
+Epoch 14/25
+29/29 - 2s - 76ms/step - accuracy: 0.8738 - loss: 0.3803 - val_accuracy: 0.8987 - val_loss: 0.2523 - learning_rate: 0.0010
+Epoch 15/25
+29/29 - 2s - 81ms/step - accuracy: 0.8760 - loss: 0.3587 - val_accuracy: 0.9119 - val_loss: 0.2413 - learning_rate: 0.0010
+Epoch 16/25
+29/29 - 3s - 88ms/step - accuracy: 0.8617 - loss: 0.3775 - val_accuracy: 0.9163 - val_loss: 0.2432 - learning_rate: 0.0010
+Epoch 17/25
+29/29 - 2s - 76ms/step - accuracy: 0.8573 - loss: 0.4049 - val_accuracy: 0.9427 - val_loss: 0.1816 - learning_rate: 0.0010
+Epoch 18/25
+29/29 - 2s - 79ms/step - accuracy: 0.8793 - loss: 0.3299 - val_accuracy: 0.9515 - val_loss: 0.1857 - learning_rate: 0.0010
+Epoch 19/25
+29/29 - 2s - 72ms/step - accuracy: 0.8957 - loss: 0.2805 - val_accuracy: 0.9207 - val_loss: 0.1860 - learning_rate: 0.0010
+Epoch 20/25
+29/29 - 2s - 82ms/step - accuracy: 0.8968 - loss: 0.2708 - val_accuracy: 0.9295 - val_loss: 0.1558 - learning_rate: 5.0000e-04
+Epoch 21/25
+29/29 - 3s - 97ms/step - accuracy: 0.9034 - loss: 0.2691 - val_accuracy: 0.9383 - val_loss: 0.1444 - learning_rate: 5.0000e-04
+Epoch 22/25
+29/29 - 3s - 87ms/step - accuracy: 0.9111 - loss: 0.2391 - val_accuracy: 0.9427 - val_loss: 0.1515 - learning_rate: 5.0000e-04
+Epoch 23/25
+29/29 - 2s - 84ms/step - accuracy: 0.9254 - loss: 0.2081 - val_accuracy: 0.9559 - val_loss: 0.1589 - learning_rate: 5.0000e-04
+Epoch 24/25
+29/29 - 2s - 83ms/step - accuracy: 0.9308 - loss: 0.2034 - val_accuracy: 0.9383 - val_loss: 0.1390 - learning_rate: 2.5000e-04
+Epoch 25/25
+29/29 - 2s - 78ms/step - accuracy: 0.9396 - loss: 0.1863 - val_accuracy: 0.9427 - val_loss: 0.1424 - learning_rate: 2.5000e-04
+Completed model run: C:\Users\niekv\projects\computer_vision\machine_learning\runs\models\cnn_v1_extra_pool\20261126-203058-comparison-s42
