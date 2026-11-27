@@ -68,7 +68,7 @@ describe('UsersService account settings', () => {
     );
 
     await expect(
-      service.updateProfile(user().id, { email: 'taken@example.com' }),
+      service.update(user().id, { email: 'taken@example.com' }),
     ).rejects.toThrow(ConflictException);
     expect(repository.save).not.toHaveBeenCalled();
   });
@@ -77,7 +77,7 @@ describe('UsersService account settings', () => {
     const disguisedLogo = `data:image/png;base64,${Buffer.from('<svg/>').toString('base64')}`;
 
     await expect(
-      service.updateProfile(user().id, { logoDataUrl: disguisedLogo }),
+      service.update(user().id, { logoDataUrl: disguisedLogo }),
     ).rejects.toThrow(BadRequestException);
     expect(repository.save).not.toHaveBeenCalled();
   });
@@ -88,9 +88,9 @@ describe('UsersService account settings', () => {
     repository.findById.mockImplementation(() => Promise.resolve(existing));
 
     await expect(
-      service.changePassword(existing.id, {
+      service.update(existing.id, {
         currentPassword: 'wrong-password',
-        newPassword: 'new-password',
+        password: 'new-password',
       }),
     ).rejects.toThrow(BadRequestException);
     expect(repository.save).not.toHaveBeenCalled();
@@ -101,9 +101,9 @@ describe('UsersService account settings', () => {
     existing.password = await hash('current-password', 4);
     repository.findById.mockImplementation(() => Promise.resolve(existing));
 
-    await service.changePassword(existing.id, {
+    await service.update(existing.id, {
       currentPassword: 'current-password',
-      newPassword: 'new-password',
+      password: 'new-password',
     });
 
     expect(repository.save).toHaveBeenCalledTimes(1);

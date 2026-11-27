@@ -149,7 +149,7 @@ describe('Users and authentication API with PostgreSQL (e2e)', () => {
 
     expect(token.split('.')).toHaveLength(3);
     await request(httpServer)
-      .get('/users/me')
+      .get(`/users/${created.id}`)
       .set('Authorization', `Bearer ${token}`)
       .expect(200)
       .expect((response) => {
@@ -205,7 +205,7 @@ describe('Users and authentication API with PostgreSQL (e2e)', () => {
     const logoDataUrl = `data:image/png;base64,${pngHeader.toString('base64')}`;
 
     await request(httpServer)
-      .patch('/users/me')
+      .patch(`/users/${created.id}`)
       .set('Authorization', `Bearer ${token}`)
       .send({
         firstName: '  Alicia  ',
@@ -223,32 +223,32 @@ describe('Users and authentication API with PostgreSQL (e2e)', () => {
       });
 
     await request(httpServer)
-      .patch('/users/me')
+      .patch(`/users/${created.id}`)
       .set('Authorization', `Bearer ${token}`)
       .send({ email: 'occupied@example.com' })
       .expect(409);
     await request(httpServer)
-      .patch('/users/me')
+      .patch(`/users/${created.id}`)
       .set('Authorization', `Bearer ${token}`)
       .send({ logoDataUrl: 'data:image/png;base64,bm90LWEtcG5n' })
       .expect(400);
   });
 
   it('changes the password and uses it for subsequent authentication', async () => {
-    await createUser();
+    const created = await createUser();
     const token = await authenticate();
     const newPassword = 'new secure password';
 
     await request(httpServer)
-      .patch('/users/me/password')
+      .patch(`/users/${created.id}`)
       .set('Authorization', `Bearer ${token}`)
-      .send({ currentPassword: 'incorrect', newPassword })
+      .send({ currentPassword: 'incorrect', password: newPassword })
       .expect(400);
     await request(httpServer)
-      .patch('/users/me/password')
+      .patch(`/users/${created.id}`)
       .set('Authorization', `Bearer ${token}`)
-      .send({ currentPassword: originalPassword, newPassword })
-      .expect(204);
+      .send({ currentPassword: originalPassword, password: newPassword })
+      .expect(200);
 
     await request(httpServer)
       .post('/auth/authenticate')
@@ -258,13 +258,110 @@ describe('Users and authentication API with PostgreSQL (e2e)', () => {
   });
 
   it('requires a valid JWT for private profile operations', async () => {
-    await createUser();
+    const created = await createUser();
 
-    await request(httpServer).get('/users/me').expect(401);
     await request(httpServer)
-      .patch('/users/me')
+      .get(`/users/${created.id}`)
+      .set('Authorization', 'Bearer invalid-token')
+      .expect(401);
+    await request(httpServer)
+      .patch(`/users/${created.id}`)
       .set('Authorization', 'Bearer invalid-token')
       .send({ firstName: 'Unauthorized' })
       .expect(401);
+  });
+  it('rejects updates to another user and unauthenticated updates', async () => {
+    const alice = await createUser();
+    const bob = await createUser('bob@example.com');
+    const token = await authenticate();
+    await request(httpServer)
+      .patch(`/users/${alice.id}`)
+      .send({ firstName: 'Changed' })
+      .expect(401);
+    await request(httpServer)
+      .patch(`/users/${bob.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        firstName: 'Changed',
+        currentPassword: originalPassword,
+        password: 'new-password',
+      })
+      .expect(403);
+    expect((await users.findOneByOrFail({ id: bob.id })).firstName).toBe(
+      'Alice',
+    );
+    await authenticate('bob@example.com', originalPassword);
+  });
+
+  it('validates password pairs and saves combined updates atomically', async () => {
+    const created = await createUser();
+    const token = await authenticate();
+    for (const body of [
+      { password: 'new-password' },
+      { currentPassword: originalPassword },
+      { password: null, currentPassword: originalPassword },
+      { password: 'short', currentPassword: originalPassword },
+      {
+        firstName: 'Changed',
+        password: 'new-password',
+        currentPassword: 'incorrect',
+      },
+    ]) {
+      await request(httpServer)
+        .patch(`/users/${created.id}`)
+        .set('Authorization', `Bearer ${token}`)
+        .send(body)
+        .expect(400);
+    }
+    expect((await users.findOneByOrFail({ id: created.id })).firstName).toBe(
+      'Alice',
+    );
+    await authenticate('alice@example.com', originalPassword);
+    await request(httpServer)
+      .patch(`/users/${created.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        firstName: 'Changed',
+        password: 'new-password',
+        currentPassword: originalPassword,
+      })
+      .expect(200)
+      .expect((response) => {
+        expect(response.body).toMatchObject({
+          id: created.id,
+          firstName: 'Changed',
+        });
+        expect(response.body).not.toHaveProperty('password');
+        expect(response.body).not.toHaveProperty('currentPassword');
+      });
+    await authenticate('alice@example.com', 'new-password');
+  });
+
+  it('does not expose the former me routes or private fields to other users', async () => {
+    const created = await createUser();
+    await createUser('bob@example.com');
+    const token = await authenticate('bob@example.com');
+    await request(httpServer)
+      .get(`/users/${created.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200)
+      .expect((response) => {
+        expect(response.body).not.toHaveProperty('password');
+        expect(response.body).not.toHaveProperty('logoDataUrl');
+      });
+    await request(httpServer)
+      .get('/users/me')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(400);
+    await request(httpServer)
+      .patch('/users/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({})
+      .expect(400);
+    await request(httpServer)
+      .patch('/users/me/password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({})
+      .expect(404);
   });
 });

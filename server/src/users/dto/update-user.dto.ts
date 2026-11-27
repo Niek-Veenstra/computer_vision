@@ -8,7 +8,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 
-export class UpdateProfileDto {
+export class UpdateUserDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
@@ -39,4 +39,20 @@ export class UpdateProfileDto {
   @IsString()
   @MaxLength(1_400_000)
   logoDataUrl?: string | null;
+  @ValidateIf(
+    (dto: UpdateUserDto) =>
+      dto.password !== undefined || dto.currentPassword !== undefined,
+  )
+  @IsString()
+  @MinLength(8)
+  @MaxLength(128)
+  password?: string;
+
+  @ValidateIf(
+    (dto: UpdateUserDto) =>
+      dto.password !== undefined || dto.currentPassword !== undefined,
+  )
+  @IsString()
+  @MinLength(1)
+  currentPassword?: string;
 }

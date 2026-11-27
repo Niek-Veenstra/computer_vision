@@ -1,10 +1,11 @@
+import { ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
-  HttpCode,
-  HttpStatus,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Req,
@@ -13,10 +14,9 @@ import {
 import { UsersService } from './users.service';
 import type { PublicUser, UserProfile } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
-import { ChangePasswordDto } from './dto/change-password.dto';
-import { UpdateProfileDto } from './dto/update-profile.dto';
-import { UserExistsGuard } from './guards/user-exists/user-exists.guard';
+import { UpdateUserDto } from './dto/update-user.dto';
 import { UserJwtGuard } from '../auth/user-jwt.guard';
+import { OptionalUserJwtGuard } from '../auth/optional-user-jwt.guard';
 import type { AuthenticatedRequest } from '../auth/user-jwt.guard';
 
 @Controller('users')
@@ -28,40 +28,34 @@ export class UsersController {
     return this.usersService.findAllPublic();
   }
 
-  @Get('me')
-  @UseGuards(UserJwtGuard)
-  getCurrentUser(@Req() request: AuthenticatedRequest): Promise<UserProfile> {
-    return this.usersService.findProfile(request.userId);
-  }
-
-  @Patch('me')
-  @UseGuards(UserJwtGuard)
-  updateCurrentUser(
-    @Req() request: AuthenticatedRequest,
-    @Body() dto: UpdateProfileDto,
-  ): Promise<UserProfile> {
-    return this.usersService.updateProfile(request.userId, dto);
-  }
-
-  @Patch('me/password')
-  @UseGuards(UserJwtGuard)
-  @HttpCode(HttpStatus.NO_CONTENT)
-  changeCurrentUserPassword(
-    @Req() request: AuthenticatedRequest,
-    @Body() dto: ChangePasswordDto,
-  ): Promise<void> {
-    return this.usersService.changePassword(request.userId, dto);
-  }
-
-  @UseGuards(UserExistsGuard)
   @Get(':id')
-  async findOneById(@Param('id') id: string): Promise<PublicUser> {
+  @ApiOperation({ security: [{}, { bearer: [] }] })
+  @UseGuards(OptionalUserJwtGuard)
+  findOneById(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<PublicUser | UserProfile> {
+    if (id === request.userId) return this.usersService.findProfile(id);
     return this.usersService.findPublicProfile(id);
   }
 
+  @Patch(':id')
+  @ApiBearerAuth()
+  @UseGuards(UserJwtGuard)
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: UpdateUserDto,
+  ): Promise<UserProfile> {
+    if (id !== request.userId) {
+      throw new ForbiddenException('You can only update your own account.');
+    }
+    return this.usersService.update(id, dto);
+  }
+
   @Post()
-  async create(@Body() createUserDto: CreateUserDto): Promise<PublicUser> {
-    const user = await this.usersService.create(createUserDto);
+  async create(@Body() dto: CreateUserDto): Promise<PublicUser> {
+    const user = await this.usersService.create(dto);
     return this.usersService.findPublicProfile(user.id);
   }
 }

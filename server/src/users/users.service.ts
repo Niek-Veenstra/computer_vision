@@ -7,8 +7,7 @@ import {
 import { User } from './users.entity';
 import { UsersRepository } from './users.repository';
 import { CreateUserDto } from './dto/create-user.dto';
-import { ChangePasswordDto } from './dto/change-password.dto';
-import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 import { compare, hash } from 'bcrypt';
 
 export type UserProfile = Pick<
@@ -123,10 +122,7 @@ export class UsersService {
     return publicUserOf(await this.findOneById(userId));
   }
 
-  async updateProfile(
-    userId: string,
-    dto: UpdateProfileDto,
-  ): Promise<UserProfile> {
+  async update(userId: string, dto: UpdateUserDto): Promise<UserProfile> {
     const user = await this.findOneById(userId);
     if (dto.email !== undefined && dto.email !== user.email) {
       const existing = await this.usersRepository.findByEmail(dto.email);
@@ -141,15 +137,15 @@ export class UsersService {
       if (dto.logoDataUrl !== null) validateLogo(dto.logoDataUrl);
       user.logoDataUrl = dto.logoDataUrl;
     }
-    return profileOf(await this.usersRepository.save(user));
-  }
-
-  async changePassword(userId: string, dto: ChangePasswordDto): Promise<void> {
-    const user = await this.findOneById(userId);
-    if (!(await compare(dto.currentPassword, user.password))) {
-      throw new BadRequestException('Current password is incorrect.');
+    if (dto.password !== undefined) {
+      if (
+        !dto.currentPassword ||
+        !(await compare(dto.currentPassword, user.password))
+      ) {
+        throw new BadRequestException('Current password is incorrect.');
+      }
+      user.password = await hash(dto.password, 10);
     }
-    user.password = await hash(dto.newPassword, 10);
-    await this.usersRepository.save(user);
+    return profileOf(await this.usersRepository.save(user));
   }
 }
