@@ -30,22 +30,19 @@ export function createUser(
 }
 
 export function getUser(id: string) {
-  return useFetch(`/users/${encodeURIComponent(id)}`).json<User>()
+  return useFetch(`/users/${encodeURIComponent(id)}`, {}, accountFetchOptions).get().json<User>()
 }
 
-export function getCurrentUser() {
-  return useFetch('/users/me', {}, accountFetchOptions).get().json<User>()
-}
+type UpdateUserRequest = {
+  firstName?: string
+  lastName?: string
+  email?: string
+  logoDataUrl?: string | null
+} & (
+  | { password: string; currentPassword: string }
+  | { password?: never; currentPassword?: never }
+)
 
-export function updateCurrentUser(body: {
-  firstName: string
-  lastName: string
-  email: string
-  logoDataUrl: string | null
-}) {
-  return useFetch('/users/me', {}, accountFetchOptions).patch(body).json<User>()
-}
-
-export function changeCurrentUserPassword(body: { currentPassword: string; newPassword: string }) {
-  return useFetch('/users/me/password', {}, accountFetchOptions).patch(body)
+export function updateUser(id: string, body: UpdateUserRequest) {
+  return useFetch(`/users/${encodeURIComponent(id)}`, {}, accountFetchOptions).patch(body).json<User>()
 }

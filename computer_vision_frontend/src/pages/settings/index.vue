@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input'
 import { useFormField } from '@/composables/use-form-field'
 import { useFormFieldValues } from '@/composables/use-form-field-values'
 import type { User } from '@/domain/user'
-import { changeCurrentUserPassword, getCurrentUser, updateCurrentUser } from '@/fetch/user'
+import { getUser, updateUser } from '@/fetch/user'
+import { useTokenStore } from '@/stores/token'
 import { useUserStore } from '@/stores/user'
 import { setFieldErrors } from '@/ui/form/setFieldErrors'
 import { passwordChangeScheme, profileScheme } from '@/validation/settings-validation'
@@ -19,6 +20,12 @@ const MAX_LOGO_SIZE = 1024 * 1024
 const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
 const userStore = useUserStore()
+const tokenStore = useTokenStore()
+
+function accountId() {
+  if (!tokenStore.userId) throw new Error('Please sign in again to manage your account.')
+  return tokenStore.userId
+}
 const profileFields = {
   firstName: useFormField(''),
   lastName: useFormField(''),
@@ -56,7 +63,7 @@ async function loadProfile() {
   profileLoading.value = true
   profileError.value = ''
   try {
-    const request = getCurrentUser()
+    const request = getUser(accountId())
     await request.execute()
     if (request.error.value) throw request.error.value
     if (!request.data.value) throw new Error('The account response was empty.')
@@ -124,7 +131,7 @@ async function saveProfile() {
   profileError.value = ''
   profileSuccess.value = ''
   try {
-    const request = updateCurrentUser(validation.data)
+    const request = updateUser(accountId(), validation.data)
     await request.execute()
     if (request.error.value) throw request.error.value
     if (!request.data.value) throw new Error('The account response was empty.')
@@ -156,9 +163,9 @@ async function changePassword() {
   passwordError.value = ''
   passwordSuccess.value = ''
   try {
-    const request = changeCurrentUserPassword({
+    const request = updateUser(accountId(), {
       currentPassword: validation.data.currentPassword,
-      newPassword: validation.data.newPassword,
+      password: validation.data.newPassword,
     })
     await request.execute()
     if (request.error.value) throw request.error.value

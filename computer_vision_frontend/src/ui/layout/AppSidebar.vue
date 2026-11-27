@@ -3,7 +3,8 @@ import { onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import NavChip from '@/ui/layout/NavChip.vue'
 import { ActivityIcon, FileIcon, HomeIcon, ScanLineIcon } from 'lucide-vue-next'
-import { getCurrentUser } from '@/fetch/user'
+import { getUser } from '@/fetch/user'
+import { useTokenStore } from '@/stores/token'
 import { useUserStore } from '@/stores/user'
 
 import {
@@ -23,9 +24,11 @@ type NavChip = InstanceType<typeof NavChip>['$props']
 
 const route = useRoute()
 const userStore = useUserStore()
+const tokenStore = useTokenStore()
 onMounted(async () => {
   if (route.name === 'settings' || userStore.user) return
-  const request = getCurrentUser()
+  if (!tokenStore.userId) return
+  const request = getUser(tokenStore.userId)
   await request.execute()
   if (request.data.value) userStore.setUser(request.data.value)
 })
