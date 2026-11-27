@@ -1,3 +1,4 @@
+import { ApiBearerAuth, ApiSecurity } from '@nestjs/swagger';
 import {
   BadRequestException,
   Body,
@@ -22,6 +23,7 @@ import type { ScannerRequest } from './scanner-api-key.guard';
 import { ScannersService } from './scanners.service';
 
 @Controller('scanners')
+@ApiBearerAuth()
 @UseGuards(UserJwtGuard)
 export class ScannersController {
   constructor(private readonly scanners: ScannersService) {}
@@ -66,6 +68,7 @@ export class ScannersController {
 }
 
 @Controller('scanner-auth')
+@ApiSecurity('scanner-key')
 @UseGuards(ScannerApiKeyGuard)
 export class ScannerIdentityController {
   @Get('me')

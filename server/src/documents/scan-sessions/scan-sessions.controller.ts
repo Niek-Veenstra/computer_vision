@@ -1,3 +1,4 @@
+import { ApiBearerAuth, ApiSecurity } from '@nestjs/swagger';
 import {
   Body,
   Controller,
@@ -27,6 +28,7 @@ import { ScanSession } from './scan-session.entity';
 import { ScanSessionsService } from './scan-sessions.service';
 
 @Controller('documents/:documentId/scan-sessions')
+@ApiBearerAuth()
 @UseGuards(UserJwtGuard)
 export class DocumentScanSessionsController {
   constructor(private readonly sessions: ScanSessionsService) {}
@@ -75,6 +77,7 @@ export class DocumentScanSessionsController {
 }
 
 @Controller('scanner-auth/scan-sessions')
+@ApiSecurity('scanner-key')
 @UseGuards(ScannerApiKeyGuard)
 export class ScannerScanSessionsController {
   constructor(private readonly sessions: ScanSessionsService) {}

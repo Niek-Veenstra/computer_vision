@@ -1,3 +1,4 @@
+import { ApiSecurity } from '@nestjs/swagger';
 import {
   Body,
   Controller,
@@ -19,6 +20,7 @@ import { UpdateDocumentMarkerDto } from './dto/update-document-marker.dto';
 import { ScanSessionsService } from '../scan-sessions/scan-sessions.service';
 
 @Controller('documents')
+@ApiSecurity('scanner-key')
 @UseGuards(ScannerApiKeyGuard)
 export class DocumentMarkersController {
   constructor(

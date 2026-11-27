@@ -1,3 +1,4 @@
+import { ApiBearerAuth } from '@nestjs/swagger';
 import {
   Body,
   Controller,
@@ -20,6 +21,7 @@ import { Document } from './documents.entity';
 import { DocumentsService } from './documents.service';
 
 @Controller('documents')
+@ApiBearerAuth()
 @UseGuards(UserJwtGuard)
 export class DocumentsController {
   constructor(private readonly documentsService: DocumentsService) {}
