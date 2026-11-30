@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
 
-from ai_scanner_client.backend.client import ScannerBackendClient
+from ai_scanner_client.backend.client import BackendRequestError, ScannerBackendClient
 from ai_scanner_client.camera.base import CameraCapture
 from ai_scanner_client.camera.diagnostics import CameraDiagnosticWriter
 from ai_scanner_client.camera.factory import CameraFactory
@@ -212,6 +212,18 @@ class DesktopController:
         recording.close()
         return self._state()
 
+    def refresh_markers(self) -> DesktopState:
+        if self._recording is None:
+            raise RuntimeError("Er is geen actieve opnamesessie")
+        self._recording.refresh_markers()
+        return self._state()
+
+    def resend_marker(self, marker_id: UUID) -> DesktopState:
+        if self._recording is None:
+            raise RuntimeError("Er is geen actieve opnamesessie")
+        self._recording.resend_marker(marker_id)
+        return self._state()
+
     def preview_camera(
         self, mode: PreviewMode = PreviewMode.PIPELINE, region: RecognitionRegion | None = None
     ) -> PagePrediction | DetectorPrediction:
@@ -246,6 +258,8 @@ class DesktopController:
             recording.close()
 
     def error_message(self, error: Exception) -> str:
+        if isinstance(error, BackendRequestError):
+            return error.user_message
         message = str(error)
         if self.settings.scanner_api_key is not None:
             key = self.settings.scanner_api_key.get_secret_value()

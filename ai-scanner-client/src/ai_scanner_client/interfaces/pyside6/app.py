@@ -98,6 +98,7 @@ class ScannerDesktop(QMainWindow):
         self.state: DesktopState | None = None
         self._task: ServiceTask | None = None
         self._success: Callable[[object], None] | None = None
+        self._failure: Callable[[str], None] | None = None
         self._preview_active = False
         self._frozen = False
         self._has_detections = False
@@ -294,13 +295,18 @@ class ScannerDesktop(QMainWindow):
         self._update_controls()
 
     def _submit(
-        self, operation: Callable[[], object], success: Callable[[object], None], message: str
+        self,
+        operation: Callable[[], object],
+        success: Callable[[object], None],
+        message: str,
+        failure: Callable[[str], None] | None = None,
     ) -> None:
         if self._task is not None:
             return
         self.status.setText(message)
         self.status.setProperty("error", False)
         self._success = success
+        self._failure = failure
         self._task = ServiceTask(operation, self.controller.error_message)
         self._task.succeeded.connect(self._task_result)
         self._task.failed.connect(self._task_error)
@@ -315,6 +321,9 @@ class ScannerDesktop(QMainWindow):
 
     @Slot(str)
     def _task_error(self, message: str) -> None:
+        if self._failure is not None:
+            self._failure(message)
+            return
         self.status.setText(message)
         self.status.setProperty("error", True)
 
@@ -322,6 +331,7 @@ class ScannerDesktop(QMainWindow):
     def _task_finished(self) -> None:
         task, self._task = self._task, None
         self._success = None
+        self._failure = None
         self._preview_active = False
         if task is not None:
             task.deleteLater()
@@ -469,11 +479,21 @@ class ScannerDesktop(QMainWindow):
         )
 
     def check_backend(self) -> None:
+        if self._task is not None:
+            return
+
         def display(identity):
             self.backend_info.setText(f"Verbonden: {identity.name}\n{identity.id}")
             self.status.setText("Backendverbinding geslaagd")
 
-        self._submit(self.controller.check_backend, display, "Backend controleren…")
+        def unavailable(message):
+            self.backend_info.setText(message)
+            self.status.setText("Backendcontrole niet gelukt.")
+
+        self.backend_info.setText("Verbinding controleren…")
+        self._submit(
+            self.controller.check_backend, display, "Backend controleren…", failure=unavailable
+        )
 
     def start_recording(self) -> None:
         mode = self.mode.currentData()

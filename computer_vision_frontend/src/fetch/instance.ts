@@ -11,22 +11,26 @@ export class ApiError extends Error {
   }
 }
 
+export const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+
+export function handleUnauthorized() {
+  useTokenStore().setToken(null)
+  const currentRoute = router.currentRoute.value
+  if (currentRoute.name !== 'login') {
+    void router.replace({
+      name: 'login',
+      query: currentRoute.name === 'register' ? {} : { redirect: currentRoute.fullPath },
+    })
+  }
+}
+
 const instance = createFetch({
-  baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:3000',
+  baseUrl: apiBaseUrl,
   options: {
     onFetchError({ response, data, error }) {
       const status = response?.status ?? 0
 
-      if (status === 401) {
-        useTokenStore().setToken(null)
-        const currentRoute = router.currentRoute.value
-        if (currentRoute.name !== 'login') {
-          void router.replace({
-            name: 'login',
-            query: currentRoute.name === 'register' ? {} : { redirect: currentRoute.fullPath },
-          })
-        }
-      }
+      if (status === 401) handleUnauthorized()
 
       const serverMessage =
         typeof data === 'object' && data !== null && 'message' in data ? data.message : null

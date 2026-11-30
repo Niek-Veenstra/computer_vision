@@ -23,6 +23,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { ScanSession } from '@/domain/scan-session'
+import { subscribeToDocument, type DocumentConnection } from '@/fetch/document-events'
 import {
   createScanSession,
   deleteScanSession,
@@ -44,6 +45,7 @@ const deletingDocument = computed(() => store.deleting.has(route.params.document
 const title = ref(document.value?.title ?? '')
 const loadingDocument = ref(!document.value)
 const editorKey = ref(0)
+const connection = ref<DocumentConnection>('connecting')
 const activeTab = ref('edit')
 const selectedScannerId = ref('')
 const startingSession = ref(false)
@@ -68,19 +70,50 @@ watch(activeTab, (tab, previousTab) => {
 })
 
 onMounted(async () => {
-  const [loaded] = await Promise.all([
-    store.loadOne(route.params.documentId),
-    scannersStore.load(),
-    loadScanSessions(),
-  ])
-  if (loaded) title.value = loaded.title
+  await scannersStore.load()
   if (availableScanners.value.length === 1) {
     selectedScannerId.value = availableScanners.value[0]?.id ?? ''
   }
-  loadingDocument.value = false
 })
 
-onBeforeUnmount(() => void store.saveNow(route.params.documentId))
+watch(
+  () => document.value?.version,
+  () => {
+    if (document.value && store.saveState[document.value.id] === 'saved') {
+      title.value = document.value.title
+    }
+  },
+)
+
+watch(
+  () => route.params.documentId,
+  async (id, previous, onCleanup) => {
+    let active = true
+    let unsubscribe: (() => void) | undefined
+    onCleanup(() => {
+      active = false
+      unsubscribe?.()
+    })
+    if (previous) void store.saveNow(previous)
+    title.value = document.value?.title ?? ''
+    loadingDocument.value = !document.value
+    connection.value = 'connecting'
+    scanSessions.value = []
+    void loadScanSessions()
+    const loaded = await store.loadOne(id)
+    if (!active) return
+    loadingDocument.value = false
+    if (!loaded) return
+    unsubscribe = subscribeToDocument(id, store.receiveLiveDocument, (state) => {
+      connection.value = state
+    })
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(() => {
+  if (document.value) void store.saveNow(document.value.id)
+})
 
 function setDeleteDialogOpen(open: boolean) {
   if (deletingDocument.value) return
@@ -133,18 +166,21 @@ function sessionStatusLabel(status: ScanSession['status']) {
 }
 
 async function loadScanSessions() {
+  const id = route.params.documentId
   loadingSessions.value = true
   sessionError.value = ''
   try {
-    const request = listScanSessions(route.params.documentId)
+    const request = listScanSessions(id)
     await request.execute()
     if (request.error.value) throw request.error.value
     if (!request.data.value) throw new Error('The scan-session response was empty.')
-    scanSessions.value = request.data.value
+    if (route.params.documentId === id) scanSessions.value = request.data.value
   } catch (error) {
-    sessionError.value = sessionErrorMessage(error, 'Could not load the scan session.')
+    if (route.params.documentId === id) {
+      sessionError.value = sessionErrorMessage(error, 'Could not load the scan session.')
+    }
   } finally {
-    loadingSessions.value = false
+    if (route.params.documentId === id) loadingSessions.value = false
   }
 }
 
@@ -279,6 +315,12 @@ async function deleteCompletedScanSession(session: ScanSession) {
           </DialogContent>
         </Dialog>
       </div>
+      <p v-if="connection === 'reconnecting'" role="status" class="text-sm text-muted-foreground">
+        Reconnecting to live updates…
+      </p>
+      <p v-if="connection === 'unavailable'" role="status" class="text-sm text-muted-foreground">
+        Live updates are unavailable for this document.
+      </p>
       <div
         v-if="store.saveErrors[document.id]"
         class="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4"

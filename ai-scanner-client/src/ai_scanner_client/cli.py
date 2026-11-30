@@ -146,6 +146,33 @@ def desktop() -> None:
 
 
 @cli.command()
+def touch(
+    fullscreen: bool = typer.Option(True, "--fullscreen/--windowed"),
+    dev: bool = typer.Option(
+        False, "--dev/--no-dev", help="Restart automatically on source changes."
+    ),
+) -> None:
+    """Open the portrait touchscreen interface (720 x 1280)."""
+    if dev:
+        from ai_scanner_client.interfaces.touch.development import TouchDevelopmentRunner
+
+        raise typer.Exit(TouchDevelopmentRunner(fullscreen=fullscreen).run())
+    try:
+        from ai_scanner_client.interfaces.touch.app import run
+    except ModuleNotFoundError as error:
+        if error.name is None or not error.name.startswith(("PySide6", "shiboken6")):
+            raise
+        raise typer.BadParameter(
+            "Touch support is not installed; run `uv sync --extra desktop --extra pipeline`"
+        ) from error
+    try:
+        result = run(_settings(), fullscreen=fullscreen)
+    except RuntimeError as error:
+        raise typer.BadParameter(str(error)) from error
+    raise typer.Exit(result)
+
+
+@cli.command()
 def predict(
     image: Path,
     model: str | None = typer.Option(None, "--model", help="One-off model ID override."),

@@ -3,6 +3,7 @@ import type { Server } from 'node:http';
 import request from 'supertest';
 import { DataSource, type Repository } from 'typeorm';
 import { User } from '../src/users/users.entity';
+import { DocumentChanges } from '../src/documents/document-changes';
 import { Document } from '../src/documents/documents.entity';
 import { DocumentMarker } from '../src/documents/markers/document-marker.entity';
 import { DocumentMarkersController } from '../src/documents/markers/document-markers.controller';
@@ -71,6 +72,7 @@ describe('Document marker API with PostgreSQL (e2e)', () => {
     testApplication = await startPostgresTestApplication({
       controllers: [DocumentMarkersController],
       providers: [
+        DocumentChanges,
         EventsService,
         DocumentMarkersService,
         ScanSessionsService,

@@ -60,15 +60,16 @@ const editor = useEditor({
       return true
     },
   },
-  onUpdate: ({ editor }) => emit('update', editor.getJSON()),
+  onUpdate: ({ editor, transaction }) => {
+    if (transaction.getMeta('preventUpdate')) return
+    emit('update', editor.getJSON())
+  },
   onSelectionUpdate: syncSelectedMarker,
 })
-
 
 watch(() => props.content, (content) => {
   const current = editor.value
   if (!current || JSON.stringify(current.getJSON()) === JSON.stringify(content)) return
-  // Apply only the changed range, mapping the existing selection through the update.
   const next = current.schema.nodeFromJSON(content)
   const start = current.state.doc.content.findDiffStart(next.content)
   if (start === null) return

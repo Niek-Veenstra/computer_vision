@@ -42,6 +42,7 @@ export const useDocumentsStore = defineStore('documents', () => {
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
   const saving = new Set<string>()
   const removedDuringList = new Set<string>()
+  const remoteUpdates = new Map<string, PortalDocument>()
   let listRequest: Promise<void> | null = null
 
 
@@ -125,11 +126,7 @@ export const useDocumentsStore = defineStore('documents', () => {
         const editedById = new Map(localEdits.map((document) => [document.id, document]))
         const returnedIds = new Set(visibleDocuments.map((document) => document.id))
         documents.value = [
-          ...visibleDocuments.map((document) => {
-            const local = documents.value.find((item) => item.id === document.id)
-            if (local && local.version > document.version) return local
-            return editedById.get(document.id) ?? document
-          }),
+          ...result.map((document) => editedById.get(document.id) ?? document),
           ...localEdits.filter((document) => !returnedIds.has(document.id)),
         ]
         for (const document of visibleDocuments) {
@@ -164,6 +161,18 @@ export const useDocumentsStore = defineStore('documents', () => {
       loadError.value = errorMessage(error)
       return null
     }
+  }
+
+  function receiveLiveDocument(document: PortalDocument) {
+    const { id, version } = document
+    const current = documents.value.find((item) => item.id === id)
+    if (current && current.version >= version) return
+    if (pending.has(id) || saving.has(id)) {
+      const deferred = remoteUpdates.get(id)
+      if (!deferred || version > deferred.version) remoteUpdates.set(id, document)
+      return
+    }
+    upsert(document)
   }
 
   async function create() {
@@ -263,7 +272,11 @@ export const useDocumentsStore = defineStore('documents', () => {
         : errorMessage(error)
     } finally {
       saving.delete(id)
-      await refreshMarkers(id)
+      const deferred = remoteUpdates.get(id)
+      if (deferred && !pending.has(id)) {
+        remoteUpdates.delete(id)
+        receiveLiveDocument(deferred)
+      }
       if (saveState.value[id] === 'saving' && pending.has(id)) void saveNow(id)
     }
   }
@@ -278,7 +291,6 @@ export const useDocumentsStore = defineStore('documents', () => {
     if (deleting.value.has(id) || saving.has(id)) return
     try {
       const document = await executeDocumentFetch(getDocument(id))
-      if (!documents.value.some((item) => item.id === id)) return
       pending.delete(id)
       const timer = timers.get(id)
       if (timer) clearTimeout(timer)
@@ -312,5 +324,6 @@ export const useDocumentsStore = defineStore('documents', () => {
     saveNow,
     retrySave,
     reloadOne,
+    receiveLiveDocument,
   }
 })

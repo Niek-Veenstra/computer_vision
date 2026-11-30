@@ -22,6 +22,17 @@ class BackendRequestError(RuntimeError):
         self.status_code = status_code
         self.detail = detail
 
+    @property
+    def user_message(self) -> str:
+        """Short UI text; proxy HTML and internal response details stay out of the UI."""
+        if self.status_code == 0 or self.status_code >= 500:
+            return "Backend niet bereikbaar. Probeer later opnieuw."
+        if self.status_code in {401, 403}:
+            return "Geen toegang tot de backend. Controleer de scanner-API-key."
+        if self.status_code == 429:
+            return "Backend is druk. Wacht even en probeer opnieuw."
+        return "Backendverzoek niet gelukt. Controleer de instellingen en probeer opnieuw."
+
 
 class ScannerBackendClient:
     """Typed client for the scanner-authenticated backend endpoints."""

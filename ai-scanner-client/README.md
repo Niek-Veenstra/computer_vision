@@ -1,5 +1,68 @@
 # AI Scanner Client
 
+## Raspberry Pi touchdisplay · 720 × 1280
+
+Voor een staand touchscherm is er een aparte app met dezelfde functies als de
+desktop-app. Start deze in de grafische sessie op de Pi:
+
+```sh
+uv sync --extra desktop --extra pipeline
+./scanner touch
+```
+
+De app opent op volledig scherm. Gebruik `./scanner touch --windowed` om de
+interface in een venster van 720 × 1280 te testen. Stel de schermoriëntatie in de
+Pi-desktop in op staand; de app draait het scherm of camerabeeld niet zelf.
+
+Voor een aanklikbare snelkoppeling op het bureaublad en in het applicatiemenu:
+
+```sh
+./install-touch-shortcut.sh
+```
+
+Klik daarna op **AI Scanner Touch**. De snelkoppeling voert `start-touch.sh` uit,
+dat vanuit de projectmap de touch-app opent zonder terminalvenster. De bestaande
+`.venv` en `.env` worden gebruikt. Bij startproblemen staat de uitvoer in
+`.state/touch.log`. Als de desktop om toestemming vraagt, kies **Uitvoeren** of
+**Vertrouwen en starten**. Voer de installatie opnieuw uit als je de projectmap
+verplaatst; verwijder dan eerst de oude snelkoppelingen.
+
+De bureaubladsnelkoppeling start met automatisch herstarten ingeschakeld. Dit kan
+ook vanuit een terminal met `./scanner touch --dev` (of met `--windowed` erbij).
+Bij wijzigingen aan Pythoncode of `.qss`/`.tcss` onder `src/ai_scanner_client`
+sluit de app eerst de camera en lopend achtergrondwerk, en start daarna opnieuw.
+Bestanden onder `.state/`, modellen en logs veroorzaken geen herstart.
+Een syntaxfout wordt gelogd; na de volgende codewijziging probeert de app opnieuw.
+De opgeslagen modelkeuze blijft behouden, maar een actieve scan of opnamesessie
+wordt niet hervat. **Afsluiten** stopt ook de bestandsbewaking.
+Gebruik `./scanner touch` of `./start-touch.sh --no-dev` zonder automatisch herstarten.
+
+- **Scannen:** kies objectdetectie, segmentatie of de volledige YOLO + Keras-pipeline.
+  Tijdens het scannen vult het camerabeeld bijna het hele scherm, met alleen
+  **Terug** en **Bevestigen**. Tik eenmaal op **Bevestigen** om het beeld stil te
+  zetten en te controleren; tik nogmaals om op te slaan. Tik op het stilstaande
+  beeld om opnieuw te scannen. **Terug** stopt zonder op te slaan. Na afloop
+  keert de app terug naar het scherm waar je de scan startte.
+- **Sessies:** start een opnamesessie, kies een marker en tik op
+  **Geselecteerde marker scannen**. De app gaat naar het camerabeeld; na bevestigen
+  is het resultaat bij de marker beschikbaar. Rond de sessie hier af.
+- **Instellingen:** kies en bevestig expliciet een classifier, selecteer een
+  bewaard YOLO-model of configureer detectorgewichten, taak, confidence en beeldmaat.
+  Hier staan ook het regelkader en de backendcontrole. Veeg om verder te scrollen.
+
+Scroll met één vinger door omhoog of omlaag te slepen; dubbelklikken is niet nodig.
+Dit werkt ook op displays die aanrakingen als muisbediening doorgeven, en over
+invoervelden zonder tijdens de veeg het toetsenbord te openen. De scan- en
+sessiepagina scrollen mee als de beschikbare schermhoogte kleiner is.
+De brede schuifbalk rechts is ook direct te verslepen.
+
+De knoppen zijn groot genoeg voor aanraakbediening. Tekstvelden voor modelpaden,
+architectuur en trainingsrun openen een eigen schermtoetsenbord. Numerieke velden
+hebben grote pijltjes en openen bij aantikken ook het schermtoetsenbord;
+modelkeuzes werken via aanraaklijsten. Een fysiek toetsenbord
+is voor deze bediening niet nodig. **Afsluiten** sluit de camera en wacht op lopend
+achtergrondwerk. De bestaande `desktop`- en `tui`-apps blijven beschikbaar.
+
 Lokale Raspberry Pi-client voor symboolherkenning en communicatie met de scanner-API.
 
 ## App openen en hulp

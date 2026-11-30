@@ -2,16 +2,19 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  type MessageEvent,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { concatMap, interval, map, merge, startWith, takeWhile } from 'rxjs';
 import { DataSource, Repository } from 'typeorm';
 import { User } from '../users/users.entity';
 import { CreateDocumentDto } from './dto/create-document.dto';
 import { UpdateDocumentDto } from './dto/update-document.dto';
 import { DocumentMarkersService } from './markers/document-markers.service';
 import { Document } from './documents.entity';
+import { DocumentChanges } from './document-changes';
 
 @Injectable()
 export class DocumentsService {
@@ -22,6 +25,7 @@ export class DocumentsService {
     private readonly users: Repository<User>,
     private readonly dataSource: DataSource,
     private readonly documentMarkers: DocumentMarkersService,
+    private readonly changes: DocumentChanges,
   ) {}
 
   findAll(userId: string): Promise<Document[]> {
@@ -35,6 +39,24 @@ export class DocumentsService {
     const document = await this.documents.findOneBy({ id, ownerId: userId });
     if (!document) throw new NotFoundException('Document not found');
     return document;
+  }
+
+  async events(id: string, userId: string) {
+    await this.findOne(id, userId);
+
+    let version = 0;
+    return merge(this.changes.forDocument(id), interval(15_000)).pipe(
+      startWith(null),
+      concatMap(() => this.documents.findOneBy({ id, ownerId: userId })),
+      takeWhile((document): document is Document => document !== null),
+      map((document): MessageEvent => {
+        if (document.version <= version) {
+          return { type: 'heartbeat', data: {} };
+        }
+        version = document.version;
+        return { type: 'document', data: document };
+      }),
+    );
   }
 
   async create(dto: CreateDocumentDto, userId: string): Promise<Document> {
@@ -64,7 +86,7 @@ export class DocumentsService {
     }
     await this.assertUserExists(userId);
 
-    return this.dataSource.transaction(async (manager) => {
+    const updated = await this.dataSource.transaction(async (manager) => {
       const documents = manager.getRepository(Document);
       const result = await documents.update(
         { id, ownerId: userId, version: dto.version },
@@ -88,11 +110,14 @@ export class DocumentsService {
       }
       return document;
     });
+    this.changes.publish(id);
+    return updated;
   }
 
   async remove(id: string, userId: string): Promise<void> {
     const result = await this.documents.delete({ id, ownerId: userId });
     if (!result.affected) throw new NotFoundException('Document not found');
+    this.changes.publish(id);
   }
 
   private async assertUserExists(userId: string): Promise<void> {

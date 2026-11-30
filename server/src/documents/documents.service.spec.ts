@@ -1,5 +1,7 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { DataSource, EntityManager, Repository } from 'typeorm';
+import { firstValueFrom, take, timeout, toArray } from 'rxjs';
+import { DocumentChanges } from './document-changes';
 import { DocumentsService } from './documents.service';
 import { DocumentMarkersService } from './markers/document-markers.service';
 import { Document } from './documents.entity';
@@ -22,6 +24,7 @@ describe('DocumentsService', () => {
   };
   const users = { existsBy: jest.fn() };
   const documentMarkers = { synchronize: jest.fn() };
+  const changes = new DocumentChanges();
   const manager = { getRepository: jest.fn(() => documents) };
   const dataSource = {
     transaction: jest.fn(
@@ -34,6 +37,7 @@ describe('DocumentsService', () => {
     users as unknown as Repository<User>,
     dataSource as unknown as DataSource,
     documentMarkers as unknown as DocumentMarkersService,
+    changes,
   );
 
   beforeEach(() => {
@@ -55,6 +59,26 @@ describe('DocumentsService', () => {
   it('finds a document only for its owner', async () => {
     await expect(service.findOne(id, userId)).resolves.toBe(document);
     expect(documents.findOneBy).toHaveBeenCalledWith({ id, ownerId: userId });
+  });
+
+  it('streams the current version and subsequent committed snapshots', async () => {
+    const events = await service.events(id, userId);
+    const received = firstValueFrom(
+      events.pipe(timeout(1000), take(2), toArray()),
+    );
+    const updated = { ...document, version: 4 };
+    documents.update.mockResolvedValue({ affected: 1 });
+    documents.findOneBy.mockResolvedValue(updated);
+    await service.update(id, { title: updated.title, version: 3 }, userId);
+    await expect(received).resolves.toEqual([
+      { type: 'document', data: document },
+      { type: 'document', data: updated },
+    ]);
+  });
+
+  it('rejects event streams for documents the user cannot access', async () => {
+    documents.findOneBy.mockResolvedValue(null);
+    await expect(service.events(id, userId)).rejects.toThrow(NotFoundException);
   });
 
   it('updates only the requested version and records the editor', async () => {

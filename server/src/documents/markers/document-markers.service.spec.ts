@@ -4,6 +4,7 @@ import { DataSource, EntityManager, Repository } from 'typeorm';
 import { User } from '../../users/users.entity';
 import { DocumentMarker } from './document-marker.entity';
 import { Document } from '../documents.entity';
+import { DocumentChanges } from '../document-changes';
 import { DocumentMarkersService } from './document-markers.service';
 import type { UpdateDocumentMarkerDto } from './dto/update-document-marker.dto';
 import { EventsService } from '../../events/events.service';
@@ -42,11 +43,13 @@ describe('DocumentMarkersService.update', () => {
     ),
   };
   const events = { publishToUser: jest.fn() };
+  const changes = { publish: jest.fn() };
   const service = new DocumentMarkersService(
     documents as unknown as Repository<Document>,
     users as unknown as Repository<User>,
     dataSource as unknown as DataSource,
     events as unknown as EventsService,
+    changes as unknown as DocumentChanges,
   );
 
   beforeEach(() => {
@@ -112,15 +115,12 @@ describe('DocumentMarkersService.update', () => {
     expect(markers.save).toHaveBeenCalledWith(
       expect.objectContaining({ id: markerId, scannerId, resultVersion: 4 }),
     );
-    expect(events.publishToUser).toHaveBeenCalledWith(
-      userId,
-      'document.marker.updated',
-      {
-        documentId: id,
-        markerId,
-        version: 4,
-      },
-    );
+    expect(events.publishToUser).toHaveBeenCalledWith(userId, 'document.marker.updated', {
+      documentId: id,
+      markerId,
+      version: 4,
+    });
+    expect(changes.publish).toHaveBeenCalledWith(id);
   });
 
   it('returns the original result when the latest operation is retried', async () => {
@@ -148,6 +148,7 @@ describe('DocumentMarkersService.update', () => {
     });
     expect(transactionDocuments.save).not.toHaveBeenCalled();
     expect(events.publishToUser).not.toHaveBeenCalled();
+    expect(changes.publish).not.toHaveBeenCalled();
   });
 
   it('synchronizes marker creation and deletion from document content', async () => {

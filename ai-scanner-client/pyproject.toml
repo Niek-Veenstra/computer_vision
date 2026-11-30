@@ -63,7 +63,7 @@ torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux' and pl
 where = ["src"]
 
 [tool.setuptools.package-data]
-ai_scanner_client = ["interfaces/textual/*.tcss", "interfaces/pyside6/*.qss"]
+ai_scanner_client = ["interfaces/textual/*.tcss", "interfaces/pyside6/*.qss", "interfaces/touch/*.qss"]
 
 [tool.pytest.ini_options]
 addopts = "--strict-markers --strict-config"
