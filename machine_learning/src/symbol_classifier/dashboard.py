@@ -10,7 +10,9 @@ import subprocess
 import sys
 import time
 from datetime import datetime
+from io import BytesIO
 from pathlib import Path
+from zipfile import ZipFile
 
 os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
 
@@ -19,7 +21,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
 from keras.utils import image_dataset_from_directory
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 from symbol_classifier import MODEL_BUILDERS, MODEL_LABELS
 from symbol_classifier.end_to_end import (
@@ -53,6 +55,7 @@ RESIZE_FILTERS = {
     "Lanczos": Image.Resampling.LANCZOS,
 }
 
+PREPROCESSING_OPTIONS = ("Origineel", "Grijswaarden + autocontrast")
 
 def read_json(path: Path) -> dict:
     try:
@@ -540,6 +543,59 @@ def load_rgb_image(path: Path) -> Image.Image:
         return source_image.convert("RGB")
 
 
+def preprocess_dataset_image(image: Image.Image, mode: str) -> Image.Image:
+    if mode == PREPROCESSING_OPTIONS[1]:
+        return ImageOps.autocontrast(ImageOps.grayscale(image), cutoff=1)
+    return image
+
+
+def export_preprocessed_dataset(directory: Path, mode: str) -> bytes:
+    output = BytesIO()
+    with ZipFile(output, "w") as archive:
+        for split in ("train", "val"):
+            for path in project_images(directory / split):
+                with Image.open(path) as source:
+                    image = preprocess_dataset_image(source, mode)
+                    encoded = BytesIO()
+                    image.save(encoded, format=source.format)
+                archive.writestr(path.relative_to(directory).as_posix(), encoded.getvalue())
+    return output.getvalue()
+
+
+def render_dataset_preprocessing(directory: Path) -> None:
+    st.subheader("Dataset muteren")
+    mode = st.selectbox("Beeldbewerking", PREPROCESSING_OPTIONS, key="dataset_preprocessing")
+    split = st.radio(
+        "Datasetdeel voor voorbeeld",
+        ("train", "val"),
+        format_func={"train": "Training", "val": "Validatie"}.__getitem__,
+        horizontal=True,
+    )
+    split_directory = directory / split
+    paths = project_images(split_directory)
+    if paths:
+        path = st.selectbox(
+            "Voorbeeldafbeelding", paths, format_func=lambda item: str(item.relative_to(split_directory))
+        )
+        original = load_rgb_image(path)
+        left, right = st.columns(2)
+        left.image(original, caption="Origineel", width=240)
+        right.image(preprocess_dataset_image(original, mode), caption=mode, width=240)
+    else:
+        st.info("Geen afbeeldingen in dit datasetdeel.")
+
+    if mode != PREPROCESSING_OPTIONS[0] and st.button("Maak een bewerkte datasetkopie"):
+        try:
+            with st.spinner("Training- en validatiebeelden bewerken…"):
+                archive = export_preprocessed_dataset(directory, mode)
+        except OSError as error:
+            st.error(f"Datasetkopie kon niet worden gemaakt: {error}")
+        else:
+            st.download_button(
+                "Download datasetkopie", archive, "classifier-autocontrast.zip", "application/zip"
+            )
+
+
 def image_contrast(image: Image.Image) -> tuple[np.ndarray, float]:
     grayscale = np.asarray(image.convert("L"), dtype=np.float32)
     border = np.concatenate(
@@ -935,10 +991,14 @@ def main() -> None:
                     "Afbeelding", type=tuple(extension.removeprefix(".") for extension in IMAGE_EXTENSIONS)
                 )
 
+            preprocessing = st.selectbox(
+                "Beeldbewerking", PREPROCESSING_OPTIONS, key="inference_preprocessing"
+            )
             if selected_image is not None:
                 with Image.open(selected_image) as source_image:
                     image = source_image.convert("RGB")
-                array = np.asarray(image.resize(IMAGE_SIZE), dtype=np.float32)[None, ...]
+                image = preprocess_dataset_image(image, preprocessing)
+                array = np.asarray(image.convert("RGB").resize(IMAGE_SIZE), dtype=np.float32)[None, ...]
                 model = load_inference_model(
                     str(selected_model_path), selected_model_path.stat().st_mtime_ns
                 )
@@ -1190,6 +1250,8 @@ def main() -> None:
             },
         )
 
+        render_dataset_preprocessing(DATA_DIR)
+
     with resize_comparison_tab:
         st.subheader("Twee datasetbeelden na resize vergelijken")
         st.write(
@@ -1207,6 +1269,9 @@ def main() -> None:
             "Resize-methode",
             tuple(RESIZE_FILTERS),
             key="resize_comparison_filter",
+        )
+        comparison_preprocessing = st.selectbox(
+            "Beeldbewerking vóór resize", PREPROCESSING_OPTIONS, key="resize_preprocessing"
         )
         difference_strength = comparison_controls[2].slider(
             "Diff versterken",
@@ -1286,8 +1351,8 @@ def main() -> None:
                 width=240,
             )
             comparison = resize_comparison(
-                first_image,
-                second_image,
+                preprocess_dataset_image(first_image, comparison_preprocessing),
+                preprocess_dataset_image(second_image, comparison_preprocessing),
                 RESIZE_FILTERS[resize_filter_label],
                 difference_strength,
             )
