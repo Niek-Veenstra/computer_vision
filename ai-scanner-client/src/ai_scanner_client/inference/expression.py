@@ -74,8 +74,9 @@ class ExpressionAssembler:
                     continue
                 symbol = detections[value].prediction.label
                 if symbol == 'square_root':
-                    text.append(r'\sqrt{\square}')
-                    warnings.append('Wortelinhoud is niet afzonderlijk herkend; controleer de formule.')
+                    text.append(chr(0x221A))
+                    if (value, 'RIGHT') not in outgoing:
+                        warnings.append('Wortelteken herkend, maar er is geen wortelinhoud gekoppeld.')
                 elif symbol == '*':
                     text.append(r'\cdot ')
                 elif symbol.isalnum() or symbol in {'+', '-', '/', '=', '(', ')', '[', ']', '.', ','}:
