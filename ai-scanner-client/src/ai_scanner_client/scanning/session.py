@@ -102,7 +102,7 @@ class RecordingSession:
             page = active_preview.recognize(self._camera)
             if not page.detections:
                 raise ValueError("No symbols recognized; marker has not been changed")
-            label = "".join(
+            label = page.sequence if page.sequence is not None else "".join(
                 item.prediction.label
                 for item in sorted(page.detections, key=lambda item: item.box.left)
             )

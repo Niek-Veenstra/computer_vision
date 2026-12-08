@@ -80,6 +80,15 @@ class DetectedSymbol(ApiModel):
     prediction: Prediction
 
 
+class SpatialRelation(ApiModel):
+    source_index: int = Field(ge=0)
+    target_index: int = Field(ge=0)
+    label: Literal['RIGHT', 'SUPERSCRIPT', 'NONE']
+    confidence: float = Field(ge=0, le=1)
+    probabilities: list[float] = Field(min_length=3, max_length=3)
+    accepted: bool = False
+
+
 class PagePrediction(ApiModel):
     model_id: str
     classifier_architecture: str
@@ -89,6 +98,10 @@ class PagePrediction(ApiModel):
     image_width: int = Field(gt=0)
     image_height: int = Field(gt=0)
     sequence: str | None = None
+    spatial_architecture: str | None = None
+    spatial_run_id: str | None = None
+    relations: list[SpatialRelation] = Field(default_factory=list)
+    expression_warnings: list[str] = Field(default_factory=list)
     detections: list[DetectedSymbol]
     region: BoundingBox | None = None
 

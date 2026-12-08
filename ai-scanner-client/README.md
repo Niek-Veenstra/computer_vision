@@ -410,3 +410,40 @@ boxes worden gevonden. Dit bewaart onder `.state/diagnostics/<tijdstip>/`:
 
 Bewaar bij voorkeur één beeld van de slecht herkende papierregel en één met de
 onterechte kamerdetecties. Er wordt daarmee geen marker bijgewerkt of beeld verstuurd.
+
+## Spatial MLP en exponenten
+
+Een modelbundle kan naast YOLO en de CNN een spatial MLP bevatten. De pipeline
+gebruikt YOLO-boxes voor beide vervolgstappen: de CNN classificeert crops, de MLP
+classificeert geometrische symboolparen. Een assembler combineert de labels en
+relaties tot LaTeX, bijvoorbeeld `2^{3}+5`. Camera-preview en markerupdates behouden
+ deze formule. Bundles zonder MLP blijven de bestaande herkenning gebruiken.
+
+Koppel expliciet een getraind model en het bijbehorende `final.schema.json`:
+
+```sh
+ai-scanner-client models configure-spatial MODEL_ID /pad/final.keras /pad/final.schema.json 20261208-121612-871647 --confidence 0.6
+```
+
+Herstart daarna de camerasessie zodat de pipeline opnieuw wordt geladen. Deze
+opdracht bewaart de CNN, YOLO en geselecteerde bundle, kopieert de MLP-artifacts,
+controleert schema/modelvorm en registreert de SHA-256. `models list` rapporteert
+`hasSpatial`. Het model wordt eenmaal per pipeline geladen, niet per cameraframe.
+De acht features en hun volgorde zijn identiek aan de training; uitvoerindices
+zijn `RIGHT`, `SUPERSCRIPT`, `NONE`. De feature-implementatie staat in
+`inference/spatial_features.py`; wijzigingen vereisen een nieuwe schemaversie en
+moeten met de training worden afgestemd.
+
+Per bron worden maximaal vier nabije kandidaten rechts geselecteerd; overgeslagen
+symbolen op dezelfde verbindingslijn worden uitgesloten. Voorspellingen worden
+gebatcht. Alleen positieve relaties boven de confidence-drempel worden gebruikt,
+met maximaal een voorganger en een opvolger per relatietype. `NONE` maakt geen
+verbinding. Losse onderdelen blijven zichtbaar, gescheiden door `\quad`, met een
+waarschuwing; dit is geen garantie dat de complete formule correct is.
+
+`PagePrediction` bevat `spatialArchitecture`, `spatialRunId`, `relations` (indices
+in `detections`, probabilities en `accepted`), `expressionWarnings` en `sequence`.
+De desktop toont waarschuwingen; diagnostische JSON bewaart alle relaties.
+Deze eerste parser ondersteunt opvolging en exponenten, inclusief exponentketens.
+Breukstructuren, subscripts en wortelinhoud worden nog niet gereconstrueerd.
+Een wortelsymbool wordt als `\sqrt{\square}` met waarschuwing weergegeven.

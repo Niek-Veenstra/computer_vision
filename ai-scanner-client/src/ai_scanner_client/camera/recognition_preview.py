@@ -99,7 +99,7 @@ class RecognitionCameraPreview:
                 ],
             )
         if isinstance(result, PagePrediction):
-            sequence = "".join(
+            sequence = result.sequence if result.sequence is not None else "".join(
                 item.prediction.label
                 for item in sorted(result.detections, key=lambda item: item.box.left)
             )

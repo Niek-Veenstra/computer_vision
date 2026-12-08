@@ -3,6 +3,8 @@ from ai_scanner_client.inference.detector import YoloSymbolDetector
 from ai_scanner_client.inference.inspection import DetectorInspectionPipeline
 from ai_scanner_client.inference.pipeline import SymbolRecognitionPipeline
 from ai_scanner_client.inference.preprocessing import ImagePreprocessor
+from ai_scanner_client.inference.expression import ExpressionAssembler
+from ai_scanner_client.inference.spatial import SpatialRelationClassifier
 from ai_scanner_client.model_management.bundle import ModelBundle, ModelFormat
 
 
@@ -43,6 +45,15 @@ class PipelineFactory:
             image_size=detector_manifest.image_size,
             max_detections=detector_manifest.max_detections,
         )
+        assembler = None
+        spatial = bundle.manifest.spatial
+        if spatial is not None:
+            if bundle.spatial_model_path is None or bundle.spatial_schema_path is None:
+                raise ValueError('Spatial model paths are missing')
+            assembler = ExpressionAssembler(
+                SpatialRelationClassifier(bundle.spatial_model_path, bundle.spatial_schema_path),
+                confidence_threshold=spatial.confidence_threshold, max_neighbors=spatial.max_neighbors,
+            )
         return SymbolRecognitionPipeline(
             detector,
             classifier if classifier is not None else self._classifier_factory.create(bundle),
@@ -51,6 +62,9 @@ class PipelineFactory:
             classifier_run_id=bundle.manifest.run_id,
             detector_architecture=detector_manifest.architecture,
             detector_run_id=detector_manifest.run_id,
+            expression_assembler=assembler,
+            spatial_architecture=spatial.architecture if spatial else None,
+            spatial_run_id=spatial.run_id if spatial else None,
         )
 
 

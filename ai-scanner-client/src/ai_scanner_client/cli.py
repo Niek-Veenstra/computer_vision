@@ -119,6 +119,21 @@ def current_model() -> None:
     _print_model(selection)
 
 
+@models_cli.command('configure-spatial')
+def configure_spatial(
+    model_id: str,
+    weights: Path,
+    schema: Path,
+    run_id: str,
+    confidence: float = 0.6,
+) -> None:
+    """Attach a spatial relation MLP; restart a running camera session afterwards."""
+    manager = _model_manager(_settings())
+    manager.refresh()
+    _print_model(manager.configure_spatial(model_id, weights, schema, run_id=run_id,
+                                           confidence_threshold=confidence))
+
+
 @cli.command()
 def tui() -> None:
     """Open the interactive terminal user interface."""

@@ -20,6 +20,9 @@ class SymbolRecognitionPipeline:
         classifier_run_id: str,
         detector_architecture: str,
         detector_run_id: str,
+        expression_assembler=None,
+        spatial_architecture: str | None = None,
+        spatial_run_id: str | None = None,
     ) -> None:
         self._detector = detector
         self._classifier = classifier
@@ -28,6 +31,9 @@ class SymbolRecognitionPipeline:
         self._classifier_run_id = classifier_run_id
         self._detector_architecture = detector_architecture
         self._detector_run_id = detector_run_id
+        self._expression_assembler = expression_assembler
+        self._spatial_architecture = spatial_architecture
+        self._spatial_run_id = spatial_run_id
 
     def predict(
         self,
@@ -80,6 +86,9 @@ class SymbolRecognitionPipeline:
             )
         ]
         detections.sort(key=lambda item: (item.box.top, item.box.left))
+        sequence, relations, warnings = None, [], []
+        if self._expression_assembler is not None:
+            sequence, relations, warnings = self._expression_assembler.assemble(detections)
         return PagePrediction(
             model_id=self._model_id,
             classifier_architecture=self._classifier_architecture,
@@ -89,4 +98,9 @@ class SymbolRecognitionPipeline:
             image_width=image.width,
             image_height=image.height,
             detections=detections,
+            sequence=sequence,
+            relations=relations,
+            expression_warnings=warnings,
+            spatial_architecture=self._spatial_architecture,
+            spatial_run_id=self._spatial_run_id,
         )

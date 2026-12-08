@@ -42,7 +42,7 @@ class CameraPageRecognizer:
                 result = self._pipeline.predict(
                     image_path, confidence_threshold=confidence_threshold
                 )
-                sequence = "".join(
+                sequence = result.sequence if result.sequence is not None else "".join(
                     detection.prediction.label
                     for detection in sorted(result.detections, key=lambda item: item.box.left)
                 )

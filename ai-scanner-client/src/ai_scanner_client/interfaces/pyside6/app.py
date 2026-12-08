@@ -572,7 +572,9 @@ class ScannerDesktop(QMainWindow):
             f"{result.model_id} · {result.detector_architecture}/{result.detector_run_id} → "
             f"{result.classifier_architecture}/{result.classifier_run_id}"
         )
-        self.status.setText("Herkenningsresultaat bevestigd")
+        if result.spatial_run_id:
+            self.prediction_info.setText(self.prediction_info.text() + f"\nMLP: {result.spatial_run_id}")
+        self.status.setText("; ".join(result.expression_warnings) or "Herkenningsresultaat bevestigd")
 
     def _update_preview(self) -> None:
         if not self._preview_active:
@@ -609,7 +611,8 @@ class ScannerDesktop(QMainWindow):
                     f"{item.prediction.label} {item.prediction.confidence:.0%}"
                     for item in sorted(result.detections, key=lambda item: item.box.left)[:20]
                 )
-                self.prediction_info.setText(f"Reeks: {(result.sequence or '')[:120]}\n{labels}")
+                warnings = "\n" + "; ".join(result.expression_warnings) if result.expression_warnings else ""
+                self.prediction_info.setText(f"Reeks: {(result.sequence or '')[:120]}\n{labels}{warnings}")
         if not self._waiting and not self._closing:
             self.status.setText(
                 "Controleer het resultaat en bevestig met Enter."

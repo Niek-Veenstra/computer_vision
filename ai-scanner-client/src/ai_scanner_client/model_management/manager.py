@@ -33,6 +33,37 @@ class ModelManager:
     def refresh(self) -> RegistrySnapshot:
         return self._registry.refresh()
 
+    def configure_spatial(self, model_id: str, source: Path, schema: Path, *, run_id: str,
+                          confidence_threshold: float = 0.6) -> RegistrySnapshot:
+        """Explicitly attach a validated MLP to a discovered bundle."""
+        from ai_scanner_client.inference.spatial import SpatialRelationClassifier
+        from ai_scanner_client.model_management.bundle import SpatialManifest
+        import shutil
+
+        bundle = self._registry.get(model_id)
+        with tempfile.TemporaryDirectory(prefix='.spatial-', dir=bundle.directory) as temporary:
+            staging = Path(temporary)
+            shutil.copy2(source, staging / 'model.keras')
+            shutil.copy2(schema, staging / 'schema.json')
+            SpatialRelationClassifier(staging / 'model.keras', staging / 'schema.json')
+            digest = ModelRegistry._sha256(staging / 'model.keras')
+            schema_digest = ModelRegistry._sha256(staging / 'schema.json')
+            model_name, schema_name = f'spatial-{digest}.keras', f'spatial-{schema_digest}.json'
+            configuration = SpatialManifest(run_id=run_id, model_file=model_name,
+                                             schema_file=schema_name, model_sha256=digest,
+                                             confidence_threshold=confidence_threshold)
+            for name, origin in ((model_name, 'model.keras'), (schema_name, 'schema.json')):
+                target = bundle.directory / name
+                if target.exists() and target.read_bytes() != (staging / origin).read_bytes():
+                    raise ValueError('Spatial artifact path already contains different bytes')
+                if not target.exists():
+                    (staging / origin).replace(target)
+            manifest = bundle.manifest.model_copy(update={'spatial': configuration})
+            updated = staging / 'manifest.json'
+            updated.write_text(manifest.model_dump_json(indent=2, by_alias=True), encoding='utf-8')
+            updated.replace(bundle.directory / 'manifest.json')
+        return self.refresh()
+
     def select(self, model_id: str) -> ModelSelection:
         self._registry.get(model_id)
         return self._selection_store.write(model_id)

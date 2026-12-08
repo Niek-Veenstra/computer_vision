@@ -24,6 +24,7 @@ class ModelSummary(RegistryModel):
     format: str
     directory: str
     has_detector: bool = False
+    has_spatial: bool = False
 
 
 class InvalidBundle(RegistryModel):
@@ -112,6 +113,18 @@ class ModelRegistry:
                 actual_hash = self._sha256(detector_path)
                 if actual_hash != manifest.detector.model_sha256:
                     raise ValueError("detector SHA-256 does not match the manifest")
+        spatial_model_path = spatial_schema_path = None
+        if manifest.spatial is not None:
+            from ai_scanner_client.inference.spatial import validate_schema
+            spatial_model_path = self._resolve_artifact(directory, manifest.spatial.model_file)
+            spatial_schema_path = self._resolve_artifact(directory, manifest.spatial.schema_file)
+            if not spatial_model_path.is_file() or not spatial_schema_path.is_file():
+                raise ValueError('Spatial model or schema is missing')
+            if spatial_model_path in {model_path, class_mapping_path, detector_path, spatial_schema_path}:
+                raise ValueError('Spatial artifacts must use separate paths')
+            if self._sha256(spatial_model_path) != manifest.spatial.model_sha256:
+                raise ValueError('Spatial model SHA-256 does not match manifest')
+            validate_schema(spatial_schema_path)
         options = {}
         catalog = directory / "detectors.json"
         if catalog.is_file():
@@ -135,6 +148,8 @@ class ModelRegistry:
             class_mapping_path=class_mapping_path,
             detector_path=detector_path,
             detector_options=tuple(options.values()),
+            spatial_model_path=spatial_model_path,
+            spatial_schema_path=spatial_schema_path,
         )
 
     @staticmethod
@@ -165,6 +180,7 @@ class ModelRegistry:
                 format=bundle.manifest.format.value,
                 directory=str(bundle.directory),
                 has_detector=bundle.detector_path is not None,
+                has_spatial=bundle.spatial_model_path is not None,
             )
             for bundle in sorted(self._bundles.values(), key=lambda item: item.manifest.id)
         ]

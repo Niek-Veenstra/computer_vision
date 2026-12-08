@@ -43,6 +43,16 @@ class DetectorManifest(ManifestModel):
     model_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
 
+class SpatialManifest(ManifestModel):
+    architecture: Literal['spatial_relation_mlp_v1'] = 'spatial_relation_mlp_v1'
+    run_id: str = Field(min_length=1, max_length=150)
+    model_file: str = Field(min_length=1)
+    schema_file: str = Field(min_length=1)
+    model_sha256: str = Field(pattern=r'^[a-f0-9]{64}$')
+    confidence_threshold: float = Field(default=0.6, gt=0, le=1)
+    max_neighbors: int = Field(default=4, ge=1, le=20)
+
+
 class ModelManifest(ManifestModel):
     schema_version: Literal[1] = 1
     id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{0,99}$")
@@ -55,6 +65,7 @@ class ModelManifest(ManifestModel):
     deployable: bool = True
     model_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     detector: DetectorManifest | None = None
+    spatial: SpatialManifest | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,3 +76,5 @@ class ModelBundle:
     class_mapping_path: Path
     detector_path: Path | None = None
     detector_options: tuple[DetectorManifest, ...] = ()
+    spatial_model_path: Path | None = None
+    spatial_schema_path: Path | None = None
