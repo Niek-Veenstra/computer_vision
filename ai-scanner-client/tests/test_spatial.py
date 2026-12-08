@@ -101,7 +101,7 @@ def test_pipeline_runs_assembler_after_sorting_and_preserves_metadata():
     from test_pipeline import FakeClassifier, FakeDetector
     from ai_scanner_client.inference.pipeline import SymbolRecognitionPipeline
     assembler = ExpressionAssembler(Relations({(0,1):'RIGHT'}))
-    pipeline = SymbolRecognitionPipeline(FakeDetector(), FakeClassifier(), model_id='test',
+    pipeline = SymbolRecognitionPipeline(FakeDetector(), FakeClassifier("RGB"), model_id='test',
         classifier_architecture='cnn_v1', classifier_run_id='cnn-run',
         detector_architecture='yolo11n', detector_run_id='yolo-run',
         expression_assembler=assembler, spatial_architecture='spatial_relation_mlp_v1',

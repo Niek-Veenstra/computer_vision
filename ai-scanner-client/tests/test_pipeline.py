@@ -22,11 +22,15 @@ class FakeDetector:
 
 
 class FakeClassifier:
+    def __init__(self, mode: str) -> None:
+        self.mode = mode
+
     def predict(self, image_path: Path) -> Prediction:
         raise AssertionError("The pipeline should classify crops as one batch")
 
     def predict_images(self, images: list[Image.Image]) -> list[Prediction]:
         assert [image.size for image in images] == [(25, 40), (20, 20)]
+        assert all(image.mode == self.mode for image in images)
         return [
             Prediction(
                 model_id="pipeline-v1",
@@ -53,7 +57,7 @@ def test_pipeline_detects_clamps_batches_and_classifies(tmp_path: Path, in_memor
     Image.new("RGB", (100, 80), color="white").save(image_path)
     pipeline = SymbolRecognitionPipeline(
         FakeDetector(),  # type: ignore[arg-type]
-        FakeClassifier(),  # type: ignore[arg-type]
+        FakeClassifier("L" if in_memory else "RGB"),  # type: ignore[arg-type]
         model_id="pipeline-v1",
         classifier_architecture="cnn_v1",
         classifier_run_id="baseline",
@@ -62,7 +66,11 @@ def test_pipeline_detects_clamps_batches_and_classifies(tmp_path: Path, in_memor
     )
 
     if in_memory:
-        result = pipeline.predict_image(Image.new("RGBA", (100, 80)), confidence_threshold=0.4)
+        result = pipeline.predict_image(
+            Image.new("RGBA", (100, 80)),
+            confidence_threshold=0.4,
+            crop_transform=lambda crop: crop.convert("L"),
+        )
     else:
         result = pipeline.predict(image_path, confidence_threshold=0.4)
 

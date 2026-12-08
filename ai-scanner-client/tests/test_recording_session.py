@@ -5,6 +5,7 @@ from uuid import UUID
 from ai_scanner_client.models import (
     DocumentMarker,
     DocumentMarkers,
+    MarkerContent,
     MarkerUpdateResult,
     Prediction,
     ScanSession,
@@ -66,6 +67,7 @@ class FakeBackend:
         assert document_id == DOCUMENT_ID
         assert marker_id == MARKER_ID
         self.update_version = int(kwargs["version"])
+        self.update_content = kwargs["content"]
         return MarkerUpdateResult(
             operation_id=UUID("9b084736-09b9-4532-84bb-e51d7ee2e692"),
             document_id=DOCUMENT_ID,
@@ -135,7 +137,18 @@ def test_recording_preview_updates_only_confirmed_sequence():
         def recognize(self, camera):
             assert backend.update_version is None
             assert not camera.captured
-            return page_result()
+            page = page_result()
+            original = page.detections[0]
+            for label, class_index, left in [("class_4", 9, 220), ("class_10", 2, 10)]:
+                page.detections.append(
+                    original.model_copy(update={
+                        "box": original.box.model_copy(update={"left": left, "right": left + 60}),
+                        "prediction": original.prediction.model_copy(
+                            update={"label": label, "class_index": class_index}
+                        ),
+                    })
+                )
+            return page
 
     backend = FakeBackend()
     camera = FakeCamera()
@@ -143,9 +156,11 @@ def test_recording_preview_updates_only_confirmed_sequence():
     recording.start()
     try:
         result = recording.scan(MARKER_ID)
-        assert result.prediction.sequence == "8"
+        assert result.prediction.sequence == "680"
         assert backend.update_version == 3
-        assert recording.document.markers[0].content[0].value == "8"
+        expected = [MarkerContent(type="inlineMath", value="680")]
+        assert backend.update_content == expected
+        assert recording.document.markers[0].content == expected
         assert not camera.captured
     finally:
         recording.close()
