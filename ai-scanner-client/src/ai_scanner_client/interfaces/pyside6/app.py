@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
 from ai_scanner_client.camera.region import RecognitionRegion
 from ai_scanner_client.config import ClientSettings
 from ai_scanner_client.inference.inspection import PreviewMode
+from ai_scanner_client.inference.expression_display import display_expression
 from ai_scanner_client.interfaces.pyside6.controller import DesktopController, DesktopState
 from ai_scanner_client.interfaces.pyside6.preview import DesktopPreview
 from ai_scanner_client.interfaces.pyside6.worker import ServiceTask
@@ -375,7 +376,7 @@ class ScannerDesktop(QMainWindow):
                 values = [
                     str(marker.id),
                     marker.label or "",
-                    " ".join(item.value for item in marker.content),
+                    " ".join(display_expression(item.value) for item in marker.content),
                 ]
                 for column, value in enumerate(values):
                     self.markers.setItem(row, column, QTableWidgetItem(value))
@@ -568,7 +569,7 @@ class ScannerDesktop(QMainWindow):
             self.status.setText("YOLO-testresultaat bevestigd · lokaal, geen marker gewijzigd")
             return
         self.prediction_info.setText(
-            f"Reeks: {result.sequence or '(geen symbolen)'} · {len(result.detections)} symbolen\n"
+            f"Reeks: {display_expression(result.sequence or '(geen symbolen)')} · {len(result.detections)} symbolen\n"
             f"{result.model_id} · {result.detector_architecture}/{result.detector_run_id} → "
             f"{result.classifier_architecture}/{result.classifier_run_id}"
         )
@@ -612,7 +613,7 @@ class ScannerDesktop(QMainWindow):
                     for item in sorted(result.detections, key=lambda item: item.box.left)[:20]
                 )
                 warnings = "\n" + "; ".join(result.expression_warnings) if result.expression_warnings else ""
-                self.prediction_info.setText(f"Reeks: {(result.sequence or '')[:120]}\n{labels}{warnings}")
+                self.prediction_info.setText(f"Reeks: {display_expression(result.sequence or '')[:120]}\n{labels}{warnings}")
         if not self._waiting and not self._closing:
             self.status.setText(
                 "Controleer het resultaat en bevestig met Enter."
