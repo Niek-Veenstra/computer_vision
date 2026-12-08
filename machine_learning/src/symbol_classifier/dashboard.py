@@ -10,9 +10,7 @@ import subprocess
 import sys
 import time
 from datetime import datetime
-from io import BytesIO
 from pathlib import Path
-from zipfile import ZipFile
 
 os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
 # Streamlit adds this script's directory first; keep the project package root
@@ -27,12 +25,16 @@ from keras.utils import image_dataset_from_directory
 from PIL import Image, ImageDraw, ImageOps
 
 from symbol_classifier import MODEL_BUILDERS, MODEL_LABELS
+from spatial_relation.dashboard import render_training as render_spatial_training
+from yolo.dashboard import render_yolo
 from symbol_classifier.model_catalog_dashboard import render_model_catalog
 from symbol_classifier.input_preprocessing import classifier_input
 from symbol_classifier.dataset_import_dashboard import render_dataset_import
-from symbol_classifier.dataset_transform_dashboard import render_dataset_transformation
-from symbol_classifier.dataset_versions import available_training_datasets, dataset_details, dataset_version_label, recorded_dataset_label, delete_dataset_version, dataset_versions_to_delete, delete_all_dataset_versions, set_dataset_display_name
-from symbol_classifier.robustness_dashboard import render_robustness
+from symbol_classifier.dataset_transform_dashboard import (
+    render_dataset_mutations,
+    render_gridline_comparison,
+)
+from symbol_classifier.dataset_versions import available_training_datasets, dataset_details, dataset_version_label, recorded_dataset_label, delete_dataset_versions, dataset_versions_to_delete, set_dataset_display_name
 from symbol_classifier.end_to_end import (
     match_detections,
     pipeline_metrics,
@@ -351,6 +353,15 @@ def evaluate_model(
     }
 
 
+@st.cache_data(show_spinner=False)
+def model_output_class_count(model_path: str, model_timestamp: int) -> int:
+    model = keras.models.load_model(model_path)
+    output_shape = model.output_shape
+    if isinstance(output_shape, list) or output_shape[-1] is None:
+        raise ValueError(f"Model has no single fixed class output: {model_path}")
+    return int(output_shape[-1])
+
+
 @st.cache_resource
 def load_inference_model(model_path: str, model_timestamp: int):
     return keras.models.load_model(model_path)
@@ -543,7 +554,8 @@ def project_images(directory: Path) -> list[Path]:
 
 
 def symbol_for(folder: str, symbols: list[str]) -> str:
-    return symbols[int(folder.removeprefix("class_"))]
+    symbol = symbols[int(folder.removeprefix("class_"))]
+    return "√" if symbol == "square_root" else symbol
 
 
 def load_rgb_image(path: Path) -> Image.Image:
@@ -555,53 +567,6 @@ def preprocess_dataset_image(image: Image.Image, mode: str) -> Image.Image:
     if mode == PREPROCESSING_OPTIONS[1]:
         return ImageOps.autocontrast(ImageOps.grayscale(image), cutoff=1)
     return image
-
-
-def export_preprocessed_dataset(directory: Path, mode: str) -> bytes:
-    output = BytesIO()
-    with ZipFile(output, "w") as archive:
-        for split in ("train", "val"):
-            for path in project_images(directory / split):
-                with Image.open(path) as source:
-                    image = preprocess_dataset_image(source, mode)
-                    encoded = BytesIO()
-                    image.save(encoded, format=source.format)
-                archive.writestr(path.relative_to(directory).as_posix(), encoded.getvalue())
-    return output.getvalue()
-
-
-def render_dataset_preprocessing(directory: Path) -> None:
-    st.subheader("Dataset muteren")
-    mode = st.selectbox("Beeldbewerking", PREPROCESSING_OPTIONS, key="dataset_preprocessing")
-    split = st.radio(
-        "Datasetdeel voor voorbeeld",
-        ("train", "val"),
-        format_func={"train": "Training", "val": "Validatie"}.__getitem__,
-        horizontal=True,
-    )
-    split_directory = directory / split
-    paths = project_images(split_directory)
-    if paths:
-        path = st.selectbox(
-            "Voorbeeldafbeelding", paths, format_func=lambda item: str(item.relative_to(split_directory))
-        )
-        original = load_rgb_image(path)
-        left, right = st.columns(2)
-        left.image(original, caption="Origineel", width=240)
-        right.image(preprocess_dataset_image(original, mode), caption=mode, width=240)
-    else:
-        st.info("Geen afbeeldingen in dit datasetdeel.")
-
-    if mode != PREPROCESSING_OPTIONS[0] and st.button("Maak een bewerkte datasetkopie"):
-        try:
-            with st.spinner("Training- en validatiebeelden bewerken…"):
-                archive = export_preprocessed_dataset(directory, mode)
-        except OSError as error:
-            st.error(f"Datasetkopie kon niet worden gemaakt: {error}")
-        else:
-            st.download_button(
-                "Download datasetkopie", archive, "classifier-autocontrast.zip", "application/zip"
-            )
 
 
 def image_contrast(image: Image.Image | np.ndarray) -> tuple[np.ndarray, float]:
@@ -827,7 +792,14 @@ def learning_curve_summary(rows: list[dict]) -> list[dict]:
 
 def main() -> None:
     st.set_page_config(page_title="Classifierprestaties", page_icon="📊", layout="wide")
-    st.title("Performance of the symbol classifier")
+    st.title("Modeldashboard")
+    section = st.radio('Onderdeel', ('Symboolherkenning', 'YOLO', 'Spatial relations trainen'), horizontal=True, key='dashboard_section')
+    if section == 'YOLO':
+        render_yolo()
+        return
+    if section == 'Spatial relations trainen':
+        render_spatial_training()
+        return
     pending_dataset = st.session_state.pop("pending_imported_dataset", None)
     if pending_dataset:
         for key in ("evaluation_dataset", "browsing_dataset_version", "training_dataset_version"):
@@ -865,7 +837,20 @@ def main() -> None:
     }
     st.caption(f"Evaluatie op {data_dir / 'val'}")
 
-    trained_models = available_trained_models()
+    all_trained_models = available_trained_models()
+    symbols = class_file.read_text(encoding="utf-8").splitlines()
+    dataset_class_count = len(symbols)
+    trained_models = {}
+    for key, model_record in all_trained_models.items():
+        metadata_classes = model_record.get("metadata", {}).get("class_names")
+        output_count = (
+            len(metadata_classes) if metadata_classes else
+            model_output_class_count(
+                str(model_record["path"]), model_record["path"].stat().st_mtime_ns
+            )
+        )
+        if output_count == dataset_class_count:
+            trained_models[key] = model_record
     if st.session_state.get("evaluation_model") not in (None, *trained_models):
         st.session_state.pop("evaluation_model")
     deleted_message = st.session_state.pop("model_deleted_message", None)
@@ -874,7 +859,6 @@ def main() -> None:
     stopped_message = st.session_state.pop("training_stopped_message", None)
     if stopped_message:
         st.warning(stopped_message)
-    symbols = class_file.read_text(encoding="utf-8").splitlines()
     class_names = sorted(path.name for path in (data_dir / "val").iterdir() if path.is_dir())
     display_labels = [symbol_for(folder, symbols) for folder in class_names]
     if trained_models:
@@ -925,31 +909,34 @@ def main() -> None:
         columns[3].metric("Macro-precision", f"{validation_results['macro_precision']:.1%}")
         columns[4].metric("Loss", f"{validation_results['loss']:.3f}")
 
+    elif all_trained_models:
+        st.info(
+            f"Deze dataset heeft {dataset_class_count} klassen, maar er zijn nog geen modellen "
+            "met dit aantal uitvoerklassen. De dataset is klaar voor import en training."
+        )
     else:
         st.info("Er is nog geen getraind model. Start je eerste training in de tab Model trainen.")
 
     (
+        dataset_inspection_tab,
         performance_tab,
         confusion_tab,
         errors_tab,
         inference_tab,
         pipeline_tab,
-        dataset_tab,
-        resize_comparison_tab,
-        robustness_tab,
+        dataset_mutation_tab,
         model_training_tab,
         model_catalog_tab,
         learning_curve_tab,
     ) = st.tabs(
         [
+            "Dataset",
             "Per klasse",
             "Confusion matrix",
             "Fouten",
             "Inference",
             "End-to-end",
-            "Dataset",
-            "Resize vergelijking",
-            "Rotatie & perspectief",
+            "Dataset mutatie",
             "Model trainen",
             "Modellen en modelmutaties",
             "Training runs",
@@ -1278,14 +1265,7 @@ def main() -> None:
             with tab:
                 st.info("Train eerst een model via Model trainen om deze resultaten te bekijken.")
 
-    with robustness_tab:
-        render_robustness(
-            selected_model if trained_models else None, class_names, symbols,
-            available_detector_models(), load_inference_model, load_detector_model,
-            data_dir,
-        )
-
-    with dataset_tab:
+    with dataset_inspection_tab:
         render_dataset_import()
         st.divider()
         browsing_datasets = available_training_datasets()
@@ -1316,10 +1296,11 @@ def main() -> None:
             else:
                 st.session_state["dataset_renamed_message"] = "Datasetnaam opgeslagen."
                 st.rerun()
-        render_dataset_transformation(browsing_datasets, browsing_dataset_version)
         browsing_details = dataset_details(browsing_data_dir)
         browsing_class_names = sorted(browsing_details["counts"]["train"])
         browsing_labels = [symbol_for(folder, browsing_details["symbols"]) for folder in browsing_class_names]
+        with st.expander("Rasterlijnfilter inspecteren", expanded=False):
+            render_gridline_comparison(browsing_datasets, browsing_dataset_version)
         st.caption(f"Dataset: {browsing_data_dir}. Deze keuze staat los van de geselecteerde modelrun.")
         version_metadata = read_json(browsing_data_dir.parent / "dataset_version.json")
         if version_metadata.get("transforms"):
@@ -1383,41 +1364,37 @@ def main() -> None:
             },
         )
 
-        render_dataset_preprocessing(browsing_data_dir)
-
         st.divider()
-        st.subheader("Dataset verwijderen")
-        st.caption("Verwijdert de geselecteerde dataset met bronbeelden, annotaties en uitsneden. Getrainde modellen blijven bewaard.")
-        confirm_dataset_deletion = st.checkbox(
-            f"Verwijder dataset {dataset_version_label(browsing_dataset_version)} definitief",
-            key=f"confirm_delete_dataset_{browsing_dataset_version}",
+        st.subheader("Datasets verwijderen")
+        selected_for_deletion = st.multiselect(
+            "Selecteer datasets om te verwijderen",
+            sorted(dataset_versions_to_delete(), reverse=True),
+            format_func=dataset_version_label,
+            placeholder="Klik om datasets te selecteren…",
+            key="datasets_selected_for_deletion",
         )
-        if st.button("Verwijder deze dataset", type="primary", disabled=not confirm_dataset_deletion):
+        st.caption("Verwijdert de gekozen datasets definitief, inclusief bronbeelden, annotaties en uitsneden. Getrainde modellen blijven bewaard.")
+        if st.button(
+            f"Verwijder geselecteerde datasets ({len(selected_for_deletion)})",
+            type="primary", disabled=not selected_for_deletion,
+            key="delete_selected_datasets",
+        ):
             try:
-                delete_dataset_version(browsing_dataset_version)
+                removed_datasets = delete_dataset_versions(selected_for_deletion)
             except (OSError, ValueError) as error:
                 st.error(str(error))
             else:
-                st.session_state["dataset_deleted_message"] = f"Dataset {dataset_version_label(browsing_dataset_version)} verwijderd."
+                st.session_state["dataset_deleted_message"] = f"{len(removed_datasets)} geselecteerde datasetversies verwijderd."
                 st.rerun()
 
-        st.subheader("Alle datasets verwijderen")
-        all_dataset_versions = dataset_versions_to_delete()
-        st.caption(f"Verwijdert alle {len(all_dataset_versions)} gedateerde datasetversies met hun bronbeelden, labels en crops. Getrainde modellen blijven bewaard.")
-        confirm_all_datasets = st.checkbox(
-            "Ik wil alle datasetversies definitief verwijderen",
-            key="confirm_delete_all_datasets",
-        )
-        if st.button("Verwijder alle datasets", type="primary", disabled=not confirm_all_datasets or not all_dataset_versions):
-            try:
-                removed_datasets = delete_all_dataset_versions()
-            except (OSError, ValueError) as error:
-                st.error(str(error))
-            else:
-                st.session_state["dataset_deleted_message"] = f"Alle {len(removed_datasets)} datasetversies verwijderd. Je kunt een nieuwe dataset importeren."
-                st.rerun()
+    with dataset_mutation_tab:
+        mutation_datasets = available_training_datasets()
+        mutation_selected = st.session_state.get("browsing_dataset_version")
+        if mutation_selected not in mutation_datasets:
+            mutation_selected = next(iter(mutation_datasets))
+        render_dataset_mutations(mutation_datasets, mutation_selected)
 
-    with resize_comparison_tab:
+    with dataset_inspection_tab:
         st.subheader("Twee datasetbeelden na resize vergelijken")
         st.write(
             "Vergelijk twee uitsneden vóór en na dezelfde resize die de classifier gebruikt. "

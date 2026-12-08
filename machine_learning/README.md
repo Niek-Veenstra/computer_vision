@@ -1,11 +1,18 @@
 # Machine learning voor wiskundesymbolen
 
+De [LaTeX-documentatie](documentation/latex/README.md) bevat een technisch
+startdocument met losse hoofdstukken en buildinstructies voor Windows en Linux.
+
 Dit project bevat twee modellen voor beelden met wiskundige symbolen:
 
 1. Een **YOLO11n-detector** vindt symbolen in een afbeelding. De detectiedataset heeft één klasse: `symbol`.
 2. Een **eigen CNN-classificatiemodel** herkent een uitgesneden symbool als een van 15 klassen: `*`, `+`, `-`, `/`, `0` tot en met `9` en `=`.
 
 De modellen hebben aparte datasets en scripts. De detector levert begrenzingskaders; de classifier werkt op losse uitsneden. Er is momenteel geen script dat beide modellen automatisch achter elkaar uitvoert.
+
+De onafhankelijke [spatial-relation MLP](documentation/spatial_relation.md) biedt
+geometrische features en interfaces voor `RIGHT`, `SUPERSCRIPT` en `NONE`.
+Dit derde model is nog niet getraind of gekoppeld aan de bestaande modellen.
 
 ## Installatie
 
@@ -61,6 +68,31 @@ Alle datasets, bronafbeeldingen, annotaties en gegenereerde uitsneden staan onde
 De annotaties zijn tekstbestanden in YOLO-formaat: per object een klasse-index gevolgd door genormaliseerde `x_center y_center breedte hoogte`. `ml_data/dataset_yolo/dataset.yaml` definieert de ene detectieklasse. Elke gedateerde symbooldataset heeft eigen `classes.txt` en `notes.json` met de classificatieklassen. `class_mapping.json` bevat de volgorde van de klassemappen die de classifier gebruikt.
 
 ## YOLO-detector
+
+Het dashboard heeft onder **Onderdeel → YOLO** drie tabs: **Dataset**,
+**Model trainen** en **Training runs**. Ook bij CNN en spatial relations is
+**Dataset** de eerste tab.
+
+Maak in de Dataset-tab een detectiedataset uit een bestaande gedateerde
+symbooldataset of een YOLO-export ZIP met `images/`, `labels/` en `classes.txt`.
+De maker gebruikt volledige bronafbeeldingen en bestaande annotaties; alle
+symboolklassen worden detectieklasse `symbol`. Polygonen worden omgezet naar
+omsluitende bounding boxes. De oorspronkelijke labels blijven bewaard.
+De nieuwe versie staat onder `ml_data/dataset_versions/yolo/<datum-tijd>/`.
+Je kiest validatiepercentage en seed. Complete bronafbeeldingen gaan naar één
+split; identieke bestanden worden ontdubbeld. Er zijn minstens twee unieke
+bronafbeeldingen nodig. Gerelateerde maar niet identieke foto's moet je zelf
+gescheiden houden wanneer je generalisatie wilt meten.
+
+Controleer de boxes in de preview en kies vervolgens bij **Model trainen** de
+startgewichten (`yolo11n.pt` of een eerder `best.pt`), epochs, batchgrootte,
+beeldgrootte, seed en apparaat. **Start YOLO-training** start een achtergrondproces
+met een eigen map onder `runs/detect/yolo-<datum-tijd>/`. Er wordt pas getraind
+na deze knop. De dataset wordt gecontroleerd en gehasht; de startgewichten
+worden naar de run gekopieerd. Laat de dataset tijdens training ongewijzigd.
+Early stopping gebruikt patience 20. Status, logs, metrics en checkpoints
+(`weights/best.pt` en `weights/last.pt`) zijn beschikbaar via **Training runs**.
+Er wordt niets automatisch naar de Raspberry Pi uitgerold.
 
 ### Dataset met variatie in camerahoek
 

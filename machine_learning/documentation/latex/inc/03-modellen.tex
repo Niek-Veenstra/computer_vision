@@ -1,0 +1,25 @@
+\chapter{Modellen en training}
+\section{Modelidentiteit}
+De lokale baseline is opgeslagen als
+\path{symbol_classifier_final.keras}. Dashboard-trainingen krijgen
+een eigen map onder \path{runs/models/<architecture>/<run-id>/}.
+Zij vervangen de baseline niet. Noteer bij resultaten altijd de
+geselecteerde architectuur en run; de dashboardselectie geldt ook voor
+inferentie, foutvoorbeelden en confusion matrices.
+
+\section{Architectuur vastleggen}
+Leg voor ieder experiment de laagopbouw, parameteromvang, optimizer,
+initiele learning rate, batchgrootte en stopcriteria vast. Gebruik de
+geregistreerde modelnamen uit de code.
+\path{documentation/cnn_architecture_comparison.md} beschrijft aanvullende
+varianten. Historische notities en huidige builders kunnen verschillen:
+controleer de architectuur van het daadwerkelijke modelartefact voordat
+je parameteraantallen overneemt.
+
+\section{Historische CNN-v2-run}
+De run \path{runs/models/cnn_v2/20260923-113833-103317} faalde op validatie:
+het herstelde model voorspelde alle 202 validatiebeelden als
+\texttt{class\_0} (\texttt{*}). Dit resultaat is geen verbetering op de
+baseline. Batchnormalisatie werd als mogelijke oorzaak aangewezen;
+een oorzaak is hiermee nog niet aangetoond. Vergelijk ablaties onder
+een eigen variantnaam op dezelfde dataset en met meerdere seeds.

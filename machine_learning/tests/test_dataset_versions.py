@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 from datetime import datetime
 
-from symbol_classifier.dataset_versions import available_training_datasets, dataset_details, dataset_fingerprint, dataset_version_label, delete_dataset_version, delete_all_dataset_versions, set_dataset_display_name
+from symbol_classifier.dataset_versions import available_training_datasets, dataset_details, dataset_fingerprint, dataset_version_label, delete_dataset_version, delete_dataset_versions, delete_all_dataset_versions, set_dataset_display_name
 from dataset.util.import_symbol_dataset import export_timestamp, import_dataset
 
 
@@ -131,6 +131,26 @@ class DatasetVersionTests(unittest.TestCase):
         self.assertEqual(removed, ['20310101-1200', '20320203-1405'])
         self.assertEqual({path.name for path in versions.iterdir()}, {'unrelated', '.import-in-progress'})
         self.assertTrue(self.dataset.exists())
+
+    def test_batch_deletes_only_selection_and_handles_duplicates(self):
+        versions = self.root / 'versions'
+        names = ['20310101-1200', '20320203-1405', '20330304-1506']
+        for name in names:
+            (versions / name).mkdir(parents=True)
+        with patch('symbol_classifier.dataset_versions.VERSIONS_DIR', versions):
+            self.assertEqual(delete_dataset_versions([]), [])
+            removed = delete_dataset_versions([names[0], names[2], names[0]])
+        self.assertEqual(removed, [names[0], names[2]])
+        self.assertEqual([p.name for p in versions.iterdir()], [names[1]])
+
+    def test_batch_validates_all_paths_before_deletion(self):
+        versions = self.root / 'versions'
+        target = versions / '20310101-1200'
+        target.mkdir(parents=True)
+        with patch('symbol_classifier.dataset_versions.VERSIONS_DIR', versions):
+            with self.assertRaises(ValueError):
+                delete_dataset_versions([target.name, '../classifier'])
+        self.assertTrue(target.is_dir())
 
     def test_delete_all_checks_running_training_before_removing_anything(self):
         versions = self.root / 'versions'

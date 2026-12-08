@@ -1,0 +1,65 @@
+[
+  {
+    "task_id": 1,
+    "source": "/data/upload/1/c6fe0c47-IMG_2128.jpg",
+    "filename": "task_1_c6fe0c47-IMG_2128.jpg",
+    "bytes": 3198048,
+    "width": 3024,
+    "height": 4032,
+    "mode": "RGB"
+  },
+  {
+    "task_id": 2,
+    "source": "/data/upload/1/b4b8af9d-IMG_2129.jpg",
+    "filename": "task_2_b4b8af9d-IMG_2129.jpg",
+    "bytes": 3699683,
+    "width": 3024,
+    "height": 4032,
+    "mode": "RGB"
+  },
+  {
+    "task_id": 118,
+    "source": "/data/upload/1/b64211b8-new_img_white.png",
+    "filename": "task_118_b64211b8-new_img_white.png",
+    "bytes": 6404003,
+    "width": 2160,
+    "height": 2880,
+    "mode": "RGB"
+  },
+  {
+    "task_id": 191,
+    "source": "/data/upload/1/413f49ec-root.png",
+    "filename": "task_191_413f49ec-root.png",
+    "bytes": 1918655,
+    "width": 2160,
+    "height": 2880,
+    "mode": "RGB"
+  },
+  {
+    "task_id": 192,
+    "source": "/data/upload/1/69f6c859-powerthree.png",
+    "filename": "task_192_69f6c859-powerthree.png",
+    "bytes": 1756680,
+    "width": 2160,
+    "height": 2880,
+    "mode": "RGB"
+  },
+  {
+    "task_id": 195,
+    "source": "/data/upload/1/9ae6cca2-ooo.jpg",
+    "filename": "task_195_9ae6cca2-ooo.jpg",
+    "bytes": 334603,
+    "width": 2160,
+    "height": 2880,
+    "mode": "RGB"
+  },
+  {
+    "task_id": 196,
+    "source": "/data/upload/1/96edcd4d-oppooo.jpg",
+    "filename": "task_196_96edcd4d-oppooo.jpg",
+    "bytes": 1330851,
+    "width": 2160,
+    "height": 2880,
+    "mode": "RGB"
+  }
+]

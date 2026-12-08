@@ -1,0 +1,57 @@
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796728573.236052   13380 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796728575.585832   13380 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+I0000 00:00:1796728577.247673   13380 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: SSE3 SSE4.1 SSE4.2 AVX AVX2 AVX_VNNI FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+WARNING:tensorflow:TensorFlow GPU support is not available on native Windows for TensorFlow >= 2.11. Even if CUDA/cuDNN are installed, GPU will not be used. Please use WSL2 or the TensorFlow-DirectML plugin.
+Epoch 1/25
+188/188 - 1s - 5ms/step - accuracy: 0.8870 - loss: 0.4035 - val_accuracy: 0.9449 - val_loss: 0.1731
+Epoch 2/25
+188/188 - 0s - 1ms/step - accuracy: 0.9562 - loss: 0.1248 - val_accuracy: 0.9449 - val_loss: 0.1429
+Epoch 3/25
+188/188 - 0s - 1ms/step - accuracy: 0.9587 - loss: 0.1083 - val_accuracy: 0.9528 - val_loss: 0.1369
+Epoch 4/25
+188/188 - 0s - 1ms/step - accuracy: 0.9632 - loss: 0.1019 - val_accuracy: 0.9528 - val_loss: 0.1342
+Epoch 5/25
+188/188 - 0s - 1ms/step - accuracy: 0.9613 - loss: 0.0998 - val_accuracy: 0.9528 - val_loss: 0.1240
+Epoch 6/25
+188/188 - 0s - 1ms/step - accuracy: 0.9630 - loss: 0.0947 - val_accuracy: 0.9528 - val_loss: 0.1223
+Epoch 7/25
+188/188 - 0s - 1ms/step - accuracy: 0.9645 - loss: 0.0915 - val_accuracy: 0.9528 - val_loss: 0.1185
+Epoch 8/25
+188/188 - 0s - 1ms/step - accuracy: 0.9645 - loss: 0.0876 - val_accuracy: 0.9606 - val_loss: 0.1181
+Epoch 9/25
+188/188 - 0s - 1ms/step - accuracy: 0.9663 - loss: 0.0871 - val_accuracy: 0.9528 - val_loss: 0.1187
+Epoch 10/25
+188/188 - 0s - 1ms/step - accuracy: 0.9658 - loss: 0.0848 - val_accuracy: 0.9449 - val_loss: 0.1186
+Epoch 11/25
+188/188 - 0s - 1ms/step - accuracy: 0.9675 - loss: 0.0832 - val_accuracy: 0.9449 - val_loss: 0.1199
+Epoch 12/25
+188/188 - 0s - 1ms/step - accuracy: 0.9668 - loss: 0.0837 - val_accuracy: 0.9528 - val_loss: 0.1135
+Epoch 13/25
+188/188 - 0s - 1ms/step - accuracy: 0.9688 - loss: 0.0824 - val_accuracy: 0.9449 - val_loss: 0.1176
+Epoch 14/25
+188/188 - 0s - 1ms/step - accuracy: 0.9687 - loss: 0.0799 - val_accuracy: 0.9528 - val_loss: 0.1147
+Epoch 15/25
+188/188 - 0s - 1ms/step - accuracy: 0.9677 - loss: 0.0802 - val_accuracy: 0.9370 - val_loss: 0.1143
+Epoch 16/25
+188/188 - 0s - 1ms/step - accuracy: 0.9677 - loss: 0.0803 - val_accuracy: 0.9606 - val_loss: 0.1124
+Epoch 17/25
+188/188 - 0s - 1ms/step - accuracy: 0.9675 - loss: 0.0798 - val_accuracy: 0.9528 - val_loss: 0.1118
+Epoch 18/25
+188/188 - 0s - 1ms/step - accuracy: 0.9688 - loss: 0.0768 - val_accuracy: 0.9449 - val_loss: 0.1097
+Epoch 19/25
+188/188 - 0s - 1ms/step - accuracy: 0.9707 - loss: 0.0752 - val_accuracy: 0.9606 - val_loss: 0.1132
+Epoch 20/25
+188/188 - 0s - 1ms/step - accuracy: 0.9718 - loss: 0.0742 - val_accuracy: 0.9606 - val_loss: 0.1053
+Epoch 21/25
+188/188 - 0s - 1ms/step - accuracy: 0.9712 - loss: 0.0736 - val_accuracy: 0.9449 - val_loss: 0.1125
+Epoch 22/25
+188/188 - 0s - 1ms/step - accuracy: 0.9702 - loss: 0.0733 - val_accuracy: 0.9528 - val_loss: 0.1016
+Epoch 23/25
+188/188 - 0s - 1ms/step - accuracy: 0.9713 - loss: 0.0696 - val_accuracy: 0.9449 - val_loss: 0.1034
+Epoch 24/25
+188/188 - 0s - 1ms/step - accuracy: 0.9723 - loss: 0.0674 - val_accuracy: 0.9528 - val_loss: 0.1147
+Epoch 25/25
+188/188 - 0s - 1ms/step - accuracy: 0.9730 - loss: 0.0661 - val_accuracy: 0.9606 - val_loss: 0.1126

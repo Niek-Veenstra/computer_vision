@@ -18,4 +18,7 @@ runs/learning_curve/
 runs/models/
 runs/dashboard/
 runs/robustness/
+ml_data/diagnostics/
+ml_data/processed/gridline_review_20261205/
+runs/experiments/
 

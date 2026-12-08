@@ -1,0 +1,19 @@
+{
+  "model": "spatial_relation_mlp_v1",
+  "feature_schema_version": 1,
+  "features": [
+    "relative_center_dx",
+    "relative_center_dy",
+    "height_ratio",
+    "width_ratio",
+    "relative_horizontal_gap",
+    "baseline_difference",
+    "horizontal_overlap",
+    "vertical_overlap"
+  ],
+  "classes": [
+    "RIGHT",
+    "SUPERSCRIPT",
+    "NONE"
+  ]
+}

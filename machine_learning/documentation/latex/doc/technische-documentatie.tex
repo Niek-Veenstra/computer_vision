@@ -1,0 +1,30 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage{../pkg/mlreport/tex/latex/mlreport/mlreport}
+
+\title{Technische documentatie\\[0.4em]\large Machine learning voor wiskundesymbolen}
+\author{Computer Vision-project}
+\date{\today}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\maketitle
+\begin{abstract}
+Dit document is het startpunt voor de technische documentatie van het
+machinelearningproject. Het beschrijft de onderdelen, datasetafspraken,
+preprocessing en werkwijze voor reproduceerbare evaluatie.
+Experimentele resultaten moeten steeds aan een datasetversie en modelrun
+worden gekoppeld. Deze eerste versie is een basis om verder uit te werken.
+\end{abstract}
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+\input{../inc/01-overzicht}
+\input{../inc/02-data}
+\input{../inc/03-modellen}
+\input{../inc/04-evaluatie}
+\input{../inc/05-gebruik}
+\bibliographystyle{plain}
+\bibliography{../bib/references}
+\end{document}

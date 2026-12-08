@@ -57,8 +57,11 @@ def import_dataset(archive: Path, exported_at: datetime | None = None, versions_
         previous = available_training_datasets()
         if previous:
             previous_classes = next(iter(previous.values())).parent / "classes.txt"
-            if classes != previous_classes.read_text(encoding="utf-8").splitlines():
-                raise ValueError("Class order differs from existing dataset versions")
+            previous_symbols = previous_classes.read_text(encoding="utf-8").splitlines()
+            if classes[:len(previous_symbols)] != previous_symbols:
+                raise ValueError(
+                    "Existing classes must keep their order; new classes may only be appended"
+                )
         annotation_info = normalize_label_files(stage)
         counts = prepare_dataset(stage, stage / "classifier")
         details = dataset_details(stage / "classifier")

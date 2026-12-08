@@ -157,7 +157,12 @@ def dataset_versions_to_delete() -> list[str]:
 
 
 def delete_all_dataset_versions() -> list[str]:
-    names = dataset_versions_to_delete()
+    return delete_dataset_versions(dataset_versions_to_delete())
+
+
+def delete_dataset_versions(names: list[str]) -> list[str]:
+    """Delete only the selected dated versions, validating the entire batch first."""
+    names = list(dict.fromkeys(names))
     # Check every target before removing the first one. A running training or
     # an invalid path must not cause only part of the batch to be deleted.
     targets = [_dataset_deletion_target(name) for name in names]

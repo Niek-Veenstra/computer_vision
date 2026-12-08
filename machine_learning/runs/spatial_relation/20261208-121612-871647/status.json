@@ -1,0 +1,89 @@
+{
+  "run_id": "20261208-121612-871647",
+  "model_name": "spatial_relation_mlp_v1",
+  "dataset_path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\spatial_relations\\20261208-120057-828414.json",
+  "snapshot_path": "C:\\Users\\niekv\\projects\\computer_vision\\machine_learning\\ml_data\\spatial_relations\\.snapshots\\6bce87b3a11a72cffe41b9ab51caa0f10a7b95e7eb585fcc299807d539c6cac7.json",
+  "dataset_sha256": "6bce87b3a11a72cffe41b9ab51caa0f10a7b95e7eb585fcc299807d539c6cac7",
+  "counts": {
+    "train": {
+      "RIGHT": 2000,
+      "SUPERSCRIPT": 2000,
+      "NONE": 2000
+    },
+    "val": {
+      "RIGHT": 35,
+      "SUPERSCRIPT": 11,
+      "NONE": 81
+    }
+  },
+  "classes": [
+    "RIGHT",
+    "SUPERSCRIPT",
+    "NONE"
+  ],
+  "features": [
+    "relative_center_dx",
+    "relative_center_dy",
+    "height_ratio",
+    "width_ratio",
+    "relative_horizontal_gap",
+    "baseline_difference",
+    "horizontal_overlap",
+    "vertical_overlap"
+  ],
+  "epochs": 25,
+  "batch_size": 32,
+  "seed": 42,
+  "learning_rate": 0.001,
+  "started_at": "2026-12-08T12:16:12.871647",
+  "process_id": 14604,
+  "state": "completed",
+  "updated_at": "2026-12-08T12:16:24.280620",
+  "current_epoch": 25,
+  "best_epoch": 22,
+  "metrics": {
+    "accuracy": 0.952755905511811,
+    "macro_f1": 0.9453306066803,
+    "balanced_accuracy": 0.932895088450644,
+    "confusion": [
+      [
+        32,
+        0,
+        3
+      ],
+      [
+        1,
+        10,
+        0
+      ],
+      [
+        2,
+        0,
+        79
+      ]
+    ],
+    "per_class": [
+      {
+        "relation": "RIGHT",
+        "support": 35,
+        "precision": 0.9142857142857143,
+        "recall": 0.9142857142857143,
+        "f1": 0.9142857142857143
+      },
+      {
+        "relation": "SUPERSCRIPT",
+        "support": 11,
+        "precision": 1.0,
+        "recall": 0.9090909090909091,
+        "f1": 0.9523809523809523
+      },
+      {
+        "relation": "NONE",
+        "support": 81,
+        "precision": 0.9634146341463414,
+        "recall": 0.9753086419753086,
+        "f1": 0.9693251533742332
+      }
+    ]
+  }
+}

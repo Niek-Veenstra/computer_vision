@@ -1,0 +1,1617 @@
+{
+  "source_export": "C:\\Users\\niekv\\Downloads\\project-6-at-2026-12-03-13-35-c1a133ea",
+  "crop_method": "YOLO bounding boxes; floor left/top and ceil right/bottom",
+  "count": 70,
+  "crops": [
+    {
+      "crop": "001_8a6b1786-ooo_box001_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 1,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        486,
+        173,
+        1588,
+        373
+      ],
+      "bbox_yolo_normalized": [
+        0.4802012043046034,
+        0.09483023386799083,
+        0.5095468334565519,
+        0.06902892311878658
+      ],
+      "crop_size": [
+        1102,
+        200
+      ]
+    },
+    {
+      "crop": "002_8a6b1786-ooo_box002_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 2,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        662,
+        346,
+        1496,
+        552
+      ],
+      "bbox_yolo_normalized": [
+        0.4995426417002058,
+        0.15585580358170048,
+        0.3854948556778622,
+        0.07102976147005574
+      ],
+      "crop_size": [
+        834,
+        206
+      ]
+    },
+    {
+      "crop": "003_8a6b1786-ooo_box003_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 3,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        483,
+        597,
+        1143,
+        727
+      ],
+      "bbox_yolo_normalized": [
+        0.37627536536355666,
+        0.2298913323570609,
+        0.3053210174101249,
+        0.04472272078845324
+      ],
+      "crop_size": [
+        660,
+        130
+      ]
+    },
+    {
+      "crop": "004_8a6b1786-ooo_box004_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 4,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1266,
+        552,
+        1927,
+        682
+      ],
+      "bbox_yolo_normalized": [
+        0.7390619835250609,
+        0.21410710794810048,
+        0.3053210174101249,
+        0.04472272078845324
+      ],
+      "crop_size": [
+        661,
+        130
+      ]
+    },
+    {
+      "crop": "005_8a6b1786-ooo_box005_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 5,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1351,
+        692,
+        1905,
+        801
+      ],
+      "bbox_yolo_normalized": [
+        0.7535934917110834,
+        0.25920489197370034,
+        0.25621454147114037,
+        0.037206423450852746
+      ],
+      "crop_size": [
+        554,
+        109
+      ]
+    },
+    {
+      "crop": "006_8a6b1786-ooo_box006_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 6,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        859,
+        686,
+        1277,
+        827
+      ],
+      "bbox_yolo_normalized": [
+        0.4945317768084496,
+        0.26258722577561644,
+        0.1930776438352998,
+        0.04848086945725192
+      ],
+      "crop_size": [
+        418,
+        141
+      ]
+    },
+    {
+      "crop": "007_8a6b1786-ooo_box007_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 7,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1351,
+        692,
+        1905,
+        801
+      ],
+      "bbox_yolo_normalized": [
+        0.7535934917110834,
+        0.25920489197370034,
+        0.25621454147114037,
+        0.037206423450852746
+      ],
+      "crop_size": [
+        554,
+        109
+      ]
+    },
+    {
+      "crop": "008_8a6b1786-ooo_box008_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 8,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        495,
+        827,
+        788,
+        943
+      ],
+      "bbox_yolo_normalized": [
+        0.29710370007414866,
+        0.30730919493433534,
+        0.1349516110911925,
+        0.04021294238589185
+      ],
+      "crop_size": [
+        293,
+        116
+      ]
+    },
+    {
+      "crop": "009_8a6b1786-ooo_box009_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 9,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        922,
+        779,
+        1370,
+        920
+      ],
+      "bbox_yolo_normalized": [
+        0.530610004028926,
+        0.2949073043272928,
+        0.20710806553215627,
+        0.04848086945725117
+      ],
+      "crop_size": [
+        448,
+        141
+      ]
+    },
+    {
+      "crop": "010_8a6b1786-ooo_box010_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 10,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1253,
+        907,
+        1857,
+        1080
+      ],
+      "bbox_yolo_normalized": [
+        0.720020696936447,
+        0.34489068162233183,
+        0.2792645199731227,
+        0.059755315463650406
+      ],
+      "crop_size": [
+        604,
+        173
+      ]
+    },
+    {
+      "crop": "011_8a6b1786-ooo_box011_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 11,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        495,
+        954,
+        1144,
+        1088
+      ],
+      "bbox_yolo_normalized": [
+        0.37946529543820795,
+        0.3546618681612098,
+        0.3003101525184025,
+        0.04622598025596978
+      ],
+      "crop_size": [
+        649,
+        134
+      ]
+    },
+    {
+      "crop": "012_8a6b1786-ooo_box012_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 12,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1046,
+        1067,
+        1536,
+        1204
+      ],
+      "bbox_yolo_normalized": [
+        0.5978200390299,
+        0.3941916062252229,
+        0.22638440860648018,
+        0.04725272669919098
+      ],
+      "crop_size": [
+        490,
+        137
+      ]
+    },
+    {
+      "crop": "013_8a6b1786-ooo_box013_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 13,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        482,
+        1082,
+        971,
+        1195
+      ],
+      "bbox_yolo_normalized": [
+        0.3363419448229209,
+        0.39521835266844396,
+        0.22638440860648024,
+        0.03903875515342198
+      ],
+      "crop_size": [
+        489,
+        113
+      ]
+    },
+    {
+      "crop": "014_8a6b1786-ooo_box014_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 14,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        483,
+        1201,
+        973,
+        1297
+      ],
+      "bbox_yolo_normalized": [
+        0.33702644245173546,
+        0.4337213442892361,
+        0.22638440860648046,
+        0.032878276494095186
+      ],
+      "crop_size": [
+        490,
+        96
+      ]
+    },
+    {
+      "crop": "015_8a6b1786-ooo_box015_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 15,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1012,
+        1175,
+        1715,
+        1300
+      ],
+      "bbox_yolo_normalized": [
+        0.6313604228417902,
+        0.4296143585163506,
+        0.32495206715570774,
+        0.04314574092630586
+      ],
+      "crop_size": [
+        703,
+        125
+      ]
+    },
+    {
+      "crop": "016_8a6b1786-ooo_box016_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 16,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        489,
+        1284,
+        1181,
+        1399
+      ],
+      "bbox_yolo_normalized": [
+        0.3866525205407565,
+        0.46580717063989646,
+        0.32016058375400935,
+        0.03955212837503219
+      ],
+      "crop_size": [
+        692,
+        115
+      ]
+    },
+    {
+      "crop": "017_8a6b1786-ooo_box017_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 17,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1249,
+        1284,
+        1817,
+        1381
+      ],
+      "bbox_yolo_normalized": [
+        0.7097354013410024,
+        0.46272693131023446,
+        0.2626627829336265,
+        0.033391649715704894
+      ],
+      "crop_size": [
+        568,
+        97
+      ]
+    },
+    {
+      "crop": "018_8a6b1786-ooo_box018_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 18,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1270,
+        1385,
+        1666,
+        1482
+      ],
+      "bbox_yolo_normalized": [
+        0.6796175056731839,
+        0.49763631037975314,
+        0.18326105799119127,
+        0.033391649715704894
+      ],
+      "crop_size": [
+        396,
+        97
+      ]
+    },
+    {
+      "crop": "019_8a6b1786-ooo_box019_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 19,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        483,
+        1386,
+        1217,
+        1495
+      ],
+      "bbox_yolo_normalized": [
+        0.3934974968288978,
+        0.5002031764878069,
+        0.33932651736080205,
+        0.037498635488589595
+      ],
+      "crop_size": [
+        734,
+        109
+      ]
+    },
+    {
+      "crop": "020_8a6b1786-ooo_box020_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 20,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        476,
+        1484,
+        1178,
+        1593
+      ],
+      "bbox_yolo_normalized": [
+        0.3828877835822798,
+        0.534085809114104,
+        0.3249520671557059,
+        0.0374986354885896
+      ],
+      "crop_size": [
+        702,
+        109
+      ]
+    },
+    {
+      "crop": "021_8a6b1786-ooo_box021_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 21,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1200,
+        1481,
+        1903,
+        1599
+      ],
+      "bbox_yolo_normalized": [
+        0.7182916217011791,
+        0.5345991823357147,
+        0.32495206715570574,
+        0.04057887481825315
+      ],
+      "crop_size": [
+        703,
+        118
+      ]
+    },
+    {
+      "crop": "022_8a6b1786-ooo_box022_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 22,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        474,
+        1596,
+        1177,
+        1696
+      ],
+      "bbox_yolo_normalized": [
+        0.3822032859534653,
+        0.5715620542916752,
+        0.32495206715570596,
+        0.03441839615892641
+      ],
+      "crop_size": [
+        703,
+        100
+      ]
+    },
+    {
+      "crop": "023_8a6b1786-ooo_box023_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 23,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1224,
+        1584,
+        1927,
+        1707
+      ],
+      "bbox_yolo_normalized": [
+        0.7292435837622044,
+        0.5713053676808699,
+        0.3249520671557058,
+        0.04211899448308469
+      ],
+      "crop_size": [
+        703,
+        123
+      ]
+    },
+    {
+      "crop": "024_8a6b1786-ooo_box024_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 24,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        447,
+        1689,
+        1332,
+        1813
+      ],
+      "bbox_yolo_normalized": [
+        0.4119789328068779,
+        0.6080115530260254,
+        0.4091452754998378,
+        0.04263236770469464
+      ],
+      "crop_size": [
+        885,
+        124
+      ]
+    },
+    {
+      "crop": "025_8a6b1786-ooo_box025_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 25,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1224,
+        1584,
+        1927,
+        1707
+      ],
+      "bbox_yolo_normalized": [
+        0.7292435837622044,
+        0.5713053676808699,
+        0.3249520671557058,
+        0.04211899448308469
+      ],
+      "crop_size": [
+        703,
+        123
+      ]
+    },
+    {
+      "crop": "026_8a6b1786-ooo_box026_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 26,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1379,
+        1680,
+        1748,
+        1801
+      ],
+      "bbox_yolo_normalized": [
+        0.7237676027316937,
+        0.6044179404747518,
+        0.17025560304372112,
+        0.041605621261473685
+      ],
+      "crop_size": [
+        369,
+        121
+      ]
+    },
+    {
+      "crop": "027_8a6b1786-ooo_box027_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 27,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        450,
+        1796,
+        923,
+        1906
+      ],
+      "bbox_yolo_normalized": [
+        0.31786050884494366,
+        0.6426642454847385,
+        0.21817043706070646,
+        0.03801200871019955
+      ],
+      "crop_size": [
+        473,
+        110
+      ]
+    },
+    {
+      "crop": "028_8a6b1786-ooo_box028_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 28,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        990,
+        1781,
+        1462,
+        1899
+      ],
+      "bbox_yolo_normalized": [
+        0.5677021433620832,
+        0.6388139463226593,
+        0.21817043706070638,
+        0.040578874818252106
+      ],
+      "crop_size": [
+        472,
+        118
+      ]
+    },
+    {
+      "crop": "029_8a6b1786-ooo_box029_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 29,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1179,
+        1875,
+        1774,
+        2010
+      ],
+      "bbox_yolo_normalized": [
+        0.6837244914460697,
+        0.6744933852245932,
+        0.2749837402522758,
+        0.04622598025596854
+      ],
+      "crop_size": [
+        595,
+        135
+      ]
+    },
+    {
+      "crop": "030_8a6b1786-ooo_box030_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 30,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        530,
+        1893,
+        1125,
+        2008
+      ],
+      "bbox_yolo_normalized": [
+        0.3832300323966878,
+        0.677316937943452,
+        0.27498374025227584,
+        0.0395521283750309
+      ],
+      "crop_size": [
+        595,
+        115
+      ]
+    },
+    {
+      "crop": "031_8a6b1786-ooo_box031_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 31,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        258,
+        1976,
+        652,
+        2118
+      ],
+      "bbox_yolo_normalized": [
+        0.21073662993553946,
+        0.7106861973481386,
+        0.18189206273356084,
+        0.04879284636402066
+      ],
+      "crop_size": [
+        394,
+        142
+      ]
+    },
+    {
+      "crop": "032_8a6b1786-ooo_box032_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 32,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        718,
+        2007,
+        1576,
+        2116
+      ],
+      "bbox_yolo_normalized": [
+        0.531081520220529,
+        0.7158199295642472,
+        0.39682431818118064,
+        0.03749863548858752
+      ],
+      "crop_size": [
+        858,
+        109
+      ]
+    },
+    {
+      "crop": "033_8a6b1786-ooo_box033_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 33,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        267,
+        2103,
+        932,
+        2224
+      ],
+      "bbox_yolo_normalized": [
+        0.27747514874491197,
+        0.7512426818553769,
+        0.30715512880653567,
+        0.04160562126147146
+      ],
+      "crop_size": [
+        665,
+        121
+      ]
+    },
+    {
+      "crop": "034_8a6b1786-ooo_box034_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 34,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1026,
+        2112,
+        1513,
+        2228
+      ],
+      "bbox_yolo_normalized": [
+        0.587552574597691,
+        0.7535528613526246,
+        0.225015413348845,
+        0.04006550159663974
+      ],
+      "crop_size": [
+        487,
+        116
+      ]
+    },
+    {
+      "crop": "035_8a6b1786-ooo_box035_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 35,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        267,
+        2213,
+        667,
+        2329
+      ],
+      "bbox_yolo_normalized": [
+        0.21621261096605185,
+        0.7884622404221427,
+        0.184630053248814,
+        0.04006550159663971
+      ],
+      "crop_size": [
+        400,
+        116
+      ]
+    },
+    {
+      "crop": "036_8a6b1786-ooo_box036_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 36,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        752,
+        2213,
+        1471,
+        2336
+      ],
+      "bbox_yolo_normalized": [
+        0.5146535771289921,
+        0.7897456734761695,
+        0.33248154107265554,
+        0.04263236770469248
+      ],
+      "crop_size": [
+        719,
+        123
+      ]
+    },
+    {
+      "crop": "037_8a6b1786-ooo_box037_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 37,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        254,
+        2316,
+        1390,
+        2449
+      ],
+      "bbox_yolo_normalized": [
+        0.38049204188143176,
+        0.8272219186537402,
+        0.525509872398226,
+        0.04571260703435575
+      ],
+      "crop_size": [
+        1136,
+        133
+      ]
+    },
+    {
+      "crop": "038_8a6b1786-ooo_box038_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 38,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        238,
+        2443,
+        1428,
+        2576
+      ],
+      "bbox_yolo_normalized": [
+        0.38562577409753745,
+        0.8713720157122483,
+        0.5508362846643468,
+        0.04571260703435569
+      ],
+      "crop_size": [
+        1190,
+        133
+      ]
+    },
+    {
+      "crop": "039_8a6b1786-ooo_box039_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 39,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        232,
+        2560,
+        945,
+        2703
+      ],
+      "bbox_yolo_normalized": [
+        0.2723414165288072,
+        0.9137253064951212,
+        0.32974355055739835,
+        0.049306219585628995
+      ],
+      "crop_size": [
+        713,
+        143
+      ]
+    },
+    {
+      "crop": "040_8a6b1786-ooo_box040_class0.png",
+      "source_image": "8a6b1786-ooo.jpg",
+      "source_box_index": 40,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1045,
+        2566,
+        1758,
+        2709
+      ],
+      "bbox_yolo_normalized": [
+        0.648815112376552,
+        0.9157787993815636,
+        0.32974355055739835,
+        0.049306219585628995
+      ],
+      "crop_size": [
+        713,
+        143
+      ]
+    },
+    {
+      "crop": "041_d8968ef2-oppooo_box001_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 1,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        327,
+        216,
+        1070,
+        364
+      ],
+      "bbox_yolo_normalized": [
+        0.3234285521027976,
+        0.1006314189001022,
+        0.343720484308991,
+        0.0509368910481999
+      ],
+      "crop_size": [
+        743,
+        148
+      ]
+    },
+    {
+      "crop": "042_d8968ef2-oppooo_box002_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 2,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1184,
+        168,
+        1702,
+        321
+      ],
+      "bbox_yolo_normalized": [
+        0.6679772785426537,
+        0.08479128814730834,
+        0.239361975819996,
+        0.052800435842646216
+      ],
+      "crop_size": [
+        518,
+        153
+      ]
+    },
+    {
+      "crop": "043_d8968ef2-oppooo_box003_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 3,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        357,
+        393,
+        789,
+        521
+      ],
+      "bbox_yolo_normalized": [
+        0.2654516029422449,
+        0.15871189832701305,
+        0.19960635353847433,
+        0.04410389346856334
+      ],
+      "crop_size": [
+        432,
+        128
+      ]
+    },
+    {
+      "crop": "044_d8968ef2-oppooo_box004_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 4,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        971,
+        375,
+        1335,
+        518
+      ],
+      "bbox_yolo_normalized": [
+        0.5338020533425174,
+        0.15498480873812037,
+        0.16813315256560288,
+        0.04907334625375352
+      ],
+      "crop_size": [
+        364,
+        143
+      ]
+    },
+    {
+      "crop": "045_d8968ef2-oppooo_box005_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 5,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        932,
+        556,
+        1249,
+        662
+      ],
+      "bbox_yolo_normalized": [
+        0.5048135787622411,
+        0.2115123341696593,
+        0.14659885716311188,
+        0.036649714290777985
+      ],
+      "crop_size": [
+        317,
+        106
+      ]
+    },
+    {
+      "crop": "046_d8968ef2-oppooo_box006_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 6,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        345,
+        574,
+        818,
+        696
+      ],
+      "bbox_yolo_normalized": [
+        0.2691786925311376,
+        0.22051946734281658,
+        0.21865592254837027,
+        0.04224034867411696
+      ],
+      "crop_size": [
+        473,
+        122
+      ]
+    },
+    {
+      "crop": "047_d8968ef2-oppooo_box007_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 7,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        345,
+        726,
+        916,
+        854
+      ],
+      "bbox_yolo_normalized": [
+        0.29195535112992616,
+        0.2742516755826859,
+        0.26420923974594734,
+        0.04410389346856338
+      ],
+      "crop_size": [
+        571,
+        128
+      ]
+    },
+    {
+      "crop": "048_d8968ef2-oppooo_box008_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 8,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1001,
+        706,
+        1405,
+        848
+      ],
+      "bbox_yolo_normalized": [
+        0.5569928330067365,
+        0.26990340439564414,
+        0.18635447944463318,
+        0.04907334625375409
+      ],
+      "crop_size": [
+        404,
+        142
+      ]
+    },
+    {
+      "crop": "049_d8968ef2-oppooo_box009_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 9,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        339,
+        864,
+        909,
+        1035
+      ],
+      "bbox_yolo_normalized": [
+        0.2890565036718985,
+        0.32953683781792725,
+        0.2633809976150823,
+        0.059012251824133985
+      ],
+      "crop_size": [
+        570,
+        171
+      ]
+    },
+    {
+      "crop": "050_d8968ef2-oppooo_box010_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 10,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1014,
+        864,
+        1462,
+        1029
+      ],
+      "bbox_yolo_normalized": [
+        0.5731435545586068,
+        0.3286050654207041,
+        0.20706053271625968,
+        0.0571487070296876
+      ],
+      "crop_size": [
+        448,
+        165
+      ]
+    },
+    {
+      "crop": "051_d8968ef2-oppooo_box011_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 11,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        350,
+        1058,
+        866,
+        1219
+      ],
+      "bbox_yolo_normalized": [
+        0.2816023244941131,
+        0.3952797142021637,
+        0.23853373368913108,
+        0.05528516223524136
+      ],
+      "crop_size": [
+        516,
+        161
+      ]
+    },
+    {
+      "crop": "052_d8968ef2-oppooo_box012_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 12,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        973,
+        1065,
+        1315,
+        1181
+      ],
+      "bbox_yolo_normalized": [
+        0.5296608426881922,
+        0.38999967061789903,
+        0.15819424699522244,
+        0.03975562228152171
+      ],
+      "crop_size": [
+        342,
+        116
+      ]
+    },
+    {
+      "crop": "053_d8968ef2-oppooo_box013_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 13,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        338,
+        1237,
+        1011,
+        1387
+      ],
+      "bbox_yolo_normalized": [
+        0.3122472833361196,
+        0.4555343292225952,
+        0.3114190412052546,
+        0.051558072646348665
+      ],
+      "crop_size": [
+        673,
+        150
+      ]
+    },
+    {
+      "crop": "054_d8968ef2-oppooo_box014_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 14,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1053,
+        1198,
+        1743,
+        1363
+      ],
+      "bbox_yolo_normalized": [
+        0.6472712252710277,
+        0.4446636512549916,
+        0.31887322038303995,
+        0.05714870702968775
+      ],
+      "crop_size": [
+        690,
+        165
+      ]
+    },
+    {
+      "crop": "055_d8968ef2-oppooo_box015_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 15,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        343,
+        1398,
+        1013,
+        1569
+      ],
+      "bbox_yolo_normalized": [
+        0.3139037675978497,
+        0.5151677626448781,
+        0.3097625569435245,
+        0.059012251824134054
+      ],
+      "crop_size": [
+        670,
+        171
+      ]
+    },
+    {
+      "crop": "056_d8968ef2-oppooo_box016_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 16,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1094,
+        1387,
+        1770,
+        1557
+      ],
+      "bbox_yolo_normalized": [
+        0.6630078257574635,
+        0.5111300822569109,
+        0.3122472833361196,
+        0.05839107022598526
+      ],
+      "crop_size": [
+        676,
+        170
+      ]
+    },
+    {
+      "crop": "057_d8968ef2-oppooo_box017_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 17,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        345,
+        1581,
+        1042,
+        1773
+      ],
+      "bbox_yolo_normalized": [
+        0.32094382571020247,
+        0.5822553752449461,
+        0.3221861889065001,
+        0.06646643100191937
+      ],
+      "crop_size": [
+        697,
+        192
+      ]
+    },
+    {
+      "crop": "058_d8968ef2-oppooo_box018_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 18,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1071,
+        1559,
+        1616,
+        1728
+      ],
+      "bbox_yolo_normalized": [
+        0.6220098402796441,
+        0.5707635156791937,
+        0.25178560778297177,
+        0.05839107022598533
+      ],
+      "crop_size": [
+        545,
+        169
+      ]
+    },
+    {
+      "crop": "059_d8968ef2-oppooo_box019_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 19,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        354,
+        1781,
+        1051,
+        1938
+      ],
+      "bbox_yolo_normalized": [
+        0.32508503636452774,
+        0.6456158982561214,
+        0.3221861889065001,
+        0.05404279903894376
+      ],
+      "crop_size": [
+        697,
+        157
+      ]
+    },
+    {
+      "crop": "060_d8968ef2-oppooo_box020_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 20,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1153,
+        1742,
+        1854,
+        1913
+      ],
+      "bbox_yolo_normalized": [
+        0.6961375109920651,
+        0.6344346294894435,
+        0.32384267316823023,
+        0.059012251824133985
+      ],
+      "crop_size": [
+        701,
+        171
+      ]
+    },
+    {
+      "crop": "061_d8968ef2-oppooo_box021_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 21,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        364,
+        1960,
+        1072,
+        2142
+      ],
+      "bbox_yolo_normalized": [
+        0.33253921554231297,
+        0.7120823292580408,
+        0.32715564169169026,
+        0.06273934141302676
+      ],
+      "crop_size": [
+        708,
+        182
+      ]
+    },
+    {
+      "crop": "062_d8968ef2-oppooo_box022_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 22,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1170,
+        1969,
+        1725,
+        2115
+      ],
+      "bbox_yolo_normalized": [
+        0.6700478838698162,
+        0.7089764212672971,
+        0.25675506056816205,
+        0.050315709450051135
+      ],
+      "crop_size": [
+        555,
+        146
+      ]
+    },
+    {
+      "crop": "063_d8968ef2-oppooo_box023_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 23,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        357,
+        2159,
+        1054,
+        2324
+      ],
+      "bbox_yolo_normalized": [
+        0.3267415206262578,
+        0.7782381694608859,
+        0.3221861889065001,
+        0.05714870702968753
+      ],
+      "crop_size": [
+        697,
+        165
+      ]
+    },
+    {
+      "crop": "064_d8968ef2-oppooo_box024_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 24,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1177,
+        2135,
+        1743,
+        2295
+      ],
+      "bbox_yolo_normalized": [
+        0.6758455787858716,
+        0.7692310362877285,
+        0.26172451335335223,
+        0.05528516223524136
+      ],
+      "crop_size": [
+        566,
+        160
+      ]
+    },
+    {
+      "crop": "065_d8968ef2-oppooo_box025_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 25,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        356,
+        2312,
+        970,
+        2437
+      ],
+      "bbox_yolo_normalized": [
+        0.30686370948549685,
+        0.8245161985229698,
+        0.28408705088670827,
+        0.04286153027226561
+      ],
+      "crop_size": [
+        614,
+        125
+      ]
+    },
+    {
+      "crop": "066_d8968ef2-oppooo_box026_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 26,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1166,
+        2277,
+        1627,
+        2410
+      ],
+      "bbox_yolo_normalized": [
+        0.6464429831401617,
+        0.8136455205553647,
+        0.21285822763231615,
+        0.04596743826300946
+      ],
+      "crop_size": [
+        461,
+        133
+      ]
+    },
+    {
+      "crop": "067_d8968ef2-oppooo_box027_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 27,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        415,
+        2396,
+        1065,
+        2535
+      ],
+      "bbox_yolo_normalized": [
+        0.34247812111269355,
+        0.8561964600285576,
+        0.30065189350400906,
+        0.047830983057455964
+      ],
+      "crop_size": [
+        650,
+        139
+      ]
+    },
+    {
+      "crop": "068_d8968ef2-oppooo_box028_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 28,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1218,
+        2405,
+        1790,
+        2503
+      ],
+      "bbox_yolo_normalized": [
+        0.696137510992065,
+        0.8521587796405906,
+        0.26420923974594723,
+        0.03354380630003391
+      ],
+      "crop_size": [
+        572,
+        98
+      ]
+    },
+    {
+      "crop": "069_d8968ef2-oppooo_box029_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 29,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        418,
+        2561,
+        1108,
+        2761
+      ],
+      "bbox_yolo_normalized": [
+        0.3532452688139389,
+        0.9239052542267746,
+        0.31887322038303983,
+        0.0689511573945144
+      ],
+      "crop_size": [
+        690,
+        200
+      ]
+    },
+    {
+      "crop": "070_d8968ef2-oppooo_box030_class0.png",
+      "source_image": "d8968ef2-oppooo.jpg",
+      "source_box_index": 30,
+      "class_id": 0,
+      "class_name": "Sequence",
+      "bbox_xyxy_pixels": [
+        1239,
+        2540,
+        1823,
+        2725
+      ],
+      "bbox_yolo_normalized": [
+        0.7089752640204732,
+        0.9139663486563938,
+        0.27000693466200265,
+        0.0639817046093242
+      ],
+      "crop_size": [
+        584,
+        185
+      ]
+    }
+  ]
+}

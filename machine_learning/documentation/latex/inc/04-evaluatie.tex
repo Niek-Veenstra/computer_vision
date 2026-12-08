@@ -1,0 +1,19 @@
+\chapter{Evaluatie en beperkingen}
+Rapporteer naast accuracy ook balanced accuracy en macro-F1.
+Neem per klasse precision, recall en F1 op, met bijzondere aandacht
+voor 0, 4, 6, 8 en 9. Vergelijk expliciet de verwarringen
+$6\rightarrow0$ en $4\rightarrow0$.
+
+\section{Historisch referentiepunt}
+Volgens de projectnotities had CNN v1 op de historische validatiesplit
+van 202 beelden 21 correct herkende nullen, twee gemiste nullen en tien
+onterechte nulvoorspellingen. De nulklasse had daarmee ongeveer
+67,7\% precision, 91,3\% recall en 77,8\% F1.
+Dit is een vastgelegd historisch resultaat, geen nieuwe meting.
+De crops in die split kwamen uit dezelfde twee bronafbeeldingen.
+
+\section{Nieuwe metingen documenteren}
+Vermeld datasetversie, modelpad, codeversie en seeds bij elke tabel of
+grafiek. Vergelijk varianten op dezelfde vaste validatieset en vermeld
+spreiding tussen runs. Houd een onafhankelijke testset apart wanneer
+validatie ook voor modelselectie wordt gebruikt.
