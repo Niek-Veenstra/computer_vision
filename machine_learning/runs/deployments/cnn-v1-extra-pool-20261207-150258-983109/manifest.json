@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "cnn-v1-extra-pool-20261207-150258-983109",
+  "architecture": "cnn_v1_extra_pool",
+  "runId": "20261207-150258-983109",
+  "format": "keras",
+  "modelFile": "model.keras",
+  "classMappingFile": "class_mapping.json",
+  "preprocessing": {
+    "colorMode": "RGB",
+    "width": 128,
+    "height": 128,
+    "resize": "bilinear",
+    "normalization": "none"
+  },
+  "deployable": true,
+  "modelSha256": "38a9d7b463f9e7cce8481110c5cc78928a77b92ae0a9d6bbea21c497dc74c9df"
+}
