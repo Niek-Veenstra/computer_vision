@@ -1,30 +1,31 @@
-\documentclass[11pt,a4paper]{report}
-\usepackage{../pkg/mlreport/tex/latex/mlreport/mlreport}
+\documentclass[fleqn,12pt,a4paper]{article}
+\usepackage[english]{babel}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{saxion}
+\usepackage{puml}
 
-\title{Technische documentatie\\[0.4em]\large Machine learning voor wiskundesymbolen}
-\author{Computer Vision-project}
+\title{Project Report}
+\subtitle{Machine Learning for Mathematical Symbols}
+\author{Niek Veenstra}
 \date{\today}
 
 \begin{document}
-\hypersetup{pageanchor=false}
 \maketitle
-\begin{abstract}
-Dit document is het startpunt voor de technische documentatie van het
-machinelearningproject. Het beschrijft de onderdelen, datasetafspraken,
-preprocessing en werkwijze voor reproduceerbare evaluatie.
-Experimentele resultaten moeten steeds aan een datasetversie en modelrun
-worden gekoppeld. Deze eerste versie is een basis om verder uit te werken.
-\end{abstract}
 \pagenumbering{roman}
-\hypersetup{pageanchor=true}
 \tableofcontents
 \clearpage
 \pagenumbering{arabic}
-\input{../inc/01-overzicht}
-\input{../inc/02-data}
-\input{../inc/03-modellen}
-\input{../inc/04-evaluatie}
-\input{../inc/05-gebruik}
-\bibliographystyle{plain}
-\bibliography{../bib/references}
+\input{../inc/01-introduction}
+\input{../inc/02-system-architecture}
+\input{../inc/03-data-collection}
+\input{../inc/04-data-preprocessing}
+\input{../inc/05-model-development}
+\input{../inc/06-model-training}
+\input{../inc/07-model-evaluation}
+\input{../inc/08-application-development}
+\input{../inc/09-hardware-deployment}
+\input{../inc/10-limitations-future-work}
+\input{../inc/11-conclusion}
 \end{document}

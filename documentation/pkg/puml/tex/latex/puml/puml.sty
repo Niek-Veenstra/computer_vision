@@ -1,0 +1,85 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{puml}
+
+\RequirePackage{graphicx}
+\RequirePackage{ifthen}
+\RequirePackage{shellesc}
+
+\makeatletter
+
+\newcommand{\puml@findfile}[2]{
+  \def\sourcefile{}
+  \expandafter\puml@extract@paths\Ginput@path\relax{#1}{#2}
+}
+
+\def\puml@extract@paths#1#2\relax#3#4{
+  \def\temp{#1}
+  \ifx\temp\empty
+  \else
+    \puml@try@single@path{#1}{#3}{#4}
+    \ifx\sourcefile\empty
+      \expandafter\puml@extract@paths{#2}\relax{#3}{#4}
+    \fi
+  \fi
+}
+
+\newcommand{\puml@try@single@path}[3]{
+  \IfFileExists{#1#2#3}{
+    \edef\sourcefile{#1#2#3}
+  }{
+  }
+}
+
+\newcommand{\includepuml}[2][]{
+  \def\sourcefile{}
+  \def\pngfile{}
+
+  \IfFileExists{#2}{
+    \def\sourcefile{#2}
+    \edef\pngfile{#2.png}
+  }{
+    \IfFileExists{#2.puml}{
+      \def\sourcefile{#2.puml}
+      \edef\pngfile{#2.puml.png}
+    }{
+      \IfFileExists{#2.plantuml}{
+        \def\sourcefile{#2.plantuml}
+        \edef\pngfile{#2.plantuml.png}
+      }{
+        \puml@findfile{#2}{}
+        \ifx\sourcefile\empty
+          \puml@findfile{#2}{.puml}
+        \fi
+        \ifx\sourcefile\empty
+          \puml@findfile{#2}{.plantuml}
+        \fi
+
+        \ifx\sourcefile\empty
+          \PackageError{puml}{File `#2` not found}{Provide a .puml or .plantuml file, in current dir or \string\graphicspath}
+        \else
+          \edef\pngfile{\sourcefile.png}
+        \fi
+      }
+    }
+  }
+
+  \IfFileExists{\pngfile}{}{
+    \immediate\write18{plantuml -tpng -pipe < "\sourcefile" > "\pngfile"}
+  }
+
+  \includegraphics[#1]{\pngfile}
+
+  \ifthenelse{\isundefined{\pdfshellescape}}{}{
+    \begingroup
+    \ifnum\pdfshellescape>0
+      \ifdefined\windows
+        \immediate\write18{if exist "\pngfile" del /Q "\pngfile"}
+      \else
+        \immediate\write18{rm -f "\pngfile"}
+      \fi
+    \fi
+    \endgroup
+  }
+}
+
+\makeatother

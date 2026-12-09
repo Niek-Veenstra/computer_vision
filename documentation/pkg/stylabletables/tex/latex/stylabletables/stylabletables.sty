@@ -1,0 +1,98 @@
+% stylabletables.sty
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{stylabletables}
+
+\RequirePackage[singlelinecheck=off]{caption}
+\RequirePackage{tabularray}
+\RequirePackage{xparse}
+
+\makeatletter
+
+\ExplSyntaxOn
+
+\DefTblrTemplate { caption } { normal }
+{
+    \vskip 16pt
+    \hbox_set:Nn \l__tblr_caption_box
+    {
+        \UseTblrTemplate { caption-tag } { default }
+        \UseTblrTemplate { caption-sep } { default }
+        \UseTblrTemplate { caption-text } { default }
+    }
+    \dim_compare:nNnTF { \box_wd:N \l__tblr_caption_box } > { \hsize }
+        {
+        \UseTblrAlign { caption }
+        \UseTblrIndent { caption }
+        \hbox_set:Nn \l__tblr_caption_left_box
+        {
+            \UseTblrTemplate { caption-tag } { default }
+            \UseTblrTemplate { caption-sep } { default }
+        }
+        \hangindent = \box_wd:N \l__tblr_caption_left_box
+        \hangafter = 1
+        \UseTblrHang { caption }
+        \leavevmode
+        \hbox_unpack:N \l__tblr_caption_box
+        \par
+    }
+        {
+        \centering
+        \makebox [\hsize] [l] { \box_use:N \l__tblr_caption_box }
+        \par
+    }
+}
+
+\DefTblrTemplate { capcont } { normal }
+{
+    \vskip 16pt
+    \hbox_set:Nn \l__tblr_caption_box
+    {
+        \UseTblrTemplate { caption-tag } { default }
+        \UseTblrTemplate { caption-sep } { default }
+        \UseTblrTemplate { caption-text } { default }
+        \space
+        \UseTblrTemplate { conthead-text } { default }
+    }
+    \dim_compare:nNnTF { \box_wd:N \l__tblr_caption_box } > { \hsize }
+        {
+        \UseTblrAlign { capcont }
+        \UseTblrIndent { capcont }
+        \hbox_set:Nn \l__tblr_caption_left_box
+        {
+            \UseTblrTemplate { caption-tag } { default }
+            \UseTblrTemplate { caption-sep } { default }
+        }
+        \hangindent = \box_wd:N \l__tblr_caption_left_box
+        \hangafter = 1
+        \UseTblrHang { capcont }
+        \leavevmode
+        \hbox_unpack:N \l__tblr_caption_box
+        \par
+    }
+        {
+        \centering
+        \makebox [\hsize] [l] { \box_use:N \l__tblr_caption_box }
+        \par
+    }
+}
+
+\SetTblrTemplate{caption}{normal}
+\SetTblrTemplate{capcont}{normal}
+
+\ExplSyntaxOff
+
+\NewTblrEnviron{htable}
+\SetTblrOuter[htable]{
+    long,
+    presep=0pt,
+    postsep=0pt,
+}
+
+\NewTblrEnviron{vtable}
+\SetTblrOuter[vtable]{
+    long,
+    presep=0pt,
+    postsep=0pt,
+}
+
+\makeatother
