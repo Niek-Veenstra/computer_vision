@@ -1,6 +1,6 @@
 # Machine learning voor wiskundesymbolen
 
-De [LaTeX-documentatie](documentation/latex/README.md) bevat een technisch
+De [LaTeX-documentatie](../documentation/README.md) bevat een technisch
 startdocument met losse hoofdstukken en buildinstructies voor Windows en Linux.
 
 Dit project bevat twee modellen voor beelden met wiskundige symbolen:

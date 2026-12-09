@@ -11,16 +11,16 @@ De gebruikte pakketten zijn `babel` met Nederlands, `fontenc`, `inputenc`,
 `lmodern`, `geometry`, `amsmath`, `graphicx`, `booktabs`, `listings`, `xcolor`,
 `xurl` en `hyperref`.
 
-Vanuit `machine_learning/`:
+Vanuit de Git-root (`computer_vision/`):
 
 ```powershell
-.\documentation\latex\build.ps1
+.\documentation\build.ps1
 ```
 
 Als TeX Live niet in PATH staat, geef het pad expliciet op, bijvoorbeeld:
 
 ```powershell
-.\documentation\latex\build.ps1 -Latexmk 'C:\texlive\2025\bin\windows\latexmk.exe'
+.\documentation\build.ps1 -Latexmk 'C:\texlive\2025\bin\windows\latexmk.exe'
 ```
 
 De PDF staat in `out/technische-documentatie.pdf`. Het compilerlog wordt naar
@@ -68,7 +68,7 @@ Documentingangen staan direct in `doc/`; relatieve paden zijn afgestemd op
 compilatie vanuit `out/`. Een nieuw document maak je op Windows zo:
 
 ```powershell
-# Vanuit documentation/latex; kies een nog niet bestaande bestandsnaam.
+# Vanuit documentation; kies een nog niet bestaande bestandsnaam.
 Copy-Item tpl/default.tex doc/experiment.tex
 .\build.ps1 -Document experiment.tex
 ```
