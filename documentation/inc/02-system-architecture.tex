@@ -1,0 +1,32 @@
+% Target length: 1 page
+
+\section{System Architecture}
+
+\subsection{Global Overview}
+
+\begin{center}
+    \includepuml[width=\linewidth,height=0.55\textheight,keepaspectratio]{../uml/recognition-pipeline}
+\end{center}
+As illustrated in the figure above, the system consists of three
+main components: the Raspberry Pi, the server and the web interface.
+Each component has its own responsibilities, as described below.
+
+\subsection{Raspberry Pi}
+The Raspberry Pi runs an AI scanner application responsible for
+capturing images and recognising handwritten mathematical expressions.
+The application implements a computer vision pipeline in which all
+image processing and machine learning inference are performed locally.
+The recognised mathematical expressions are then sent to the server.
+
+\subsubsection{Server}
+The server acts as the backend of the application. It handles
+communication between the Raspberry Pi and the web interface
+and is responsible for managing documents and their contents.
+
+\subsubsection{Web Interface}
+The web interface allows users to create, manage and edit
+documents. Recognised mathematical expressions
+can be incorporated into these documents, which can then
+be exported as a pdf document.
+
+\subsection{Components and Interfaces}

@@ -1,0 +1,60 @@
+% saxion@formatting.sty
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{saxion@formatting}
+
+\RequirePackage{saxion@colors}
+\RequirePackage[default]{sourcesanspro}
+\RequirePackage[T1]{fontenc}
+\RequirePackage[hidelinks]{hyperref}
+\RequirePackage[justification=raggedright,singlelinecheck=false,font=it,belowskip=2pt]{caption}
+\RequirePackage{csquotes}
+\RequirePackage[\languagename, nameinlink, noabbrev]{cleveref}
+\RequirePackage{setspace}
+\RequirePackage{titlesec}
+\RequirePackage{xcolor}
+\RequirePackage{enumitem}
+
+\makeatletter
+
+% Text formatting
+\singlespacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.8em}
+\captionsetup[figure]{belowskip=-12pt}
+
+\setlist[itemize]{topsep=0pt, parsep=2pt, itemsep=0pt}
+\setlist[enumerate]{topsep=0pt, parsep=2pt, itemsep=0pt}
+\setlist[description]{topsep=0pt, parsep=2pt, itemsep=0pt}
+
+\hyphenpenalty=10000
+\tolerance=2000
+\emergencystretch=1em
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=tertiary,
+    filecolor=tertiary,
+    urlcolor=tertiary,
+    citecolor=tertiary,
+    pdfpagemode=UseNone,
+}
+\urlstyle{same}
+
+\setcounter{secnumdepth}{5}
+
+\definecolor{par}{HTML}{222222}
+\definecolor{subpar}{HTML}{444444}
+
+% Section formatting
+\titleformat{\section}{\LARGE\bfseries\sffamily\color{primary}}{\thesection}{1em}{}
+\titlespacing{\section}{0pt}{0pt}{0pt}
+\titleformat{\subsection}{\Large\bfseries\sffamily\color{tertiary}}{\thesubsection}{1em}{}
+\titlespacing{\subsection}{0pt}{2ex}{0pt}
+\titleformat{\subsubsection}{\large\bfseries\sffamily\color{black}}{\thesubsubsection}{1em}{}
+\titlespacing{\subsubsection}{0pt}{1.5ex}{0pt}
+\titleformat{\paragraph}[block]{\normalfont\normalsize\bfseries\color{par}}{\theparagraph}{1em}{}
+\titlespacing*{\paragraph}{0pt}{1.5ex plus 0.5ex minus 0.2ex}{0pt}
+\titleformat{\subparagraph}[block]{\normalfont\normalsize\bfseries\color{subpar}}{\thesubparagraph}{1em}{}
+\titlespacing*{\subparagraph}{0pt}{1.5ex plus 0.5ex minus 0.2ex}{0pt}
+
+\makeatother
